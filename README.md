@@ -1,2 +1,2 @@
 # ZotLang
-Swift compiler written with Go from scratch.
+Swift compiler written with C++ from scratch.
