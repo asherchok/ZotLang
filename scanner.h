@@ -15,6 +15,7 @@ struct Scanner {
     std::string source;
     size_t start = 0, current = 0;
     int line = 1, column = 1, startLine = 1;
+    bool hadError = false;
 
     //void scan(std::string content) {
     std::vector<Token> scan(std::string content) {
@@ -123,8 +124,6 @@ private:
         if (it != KEYWORDS.end()) addToken(it->second);   // "let" -> LET
         else                      addToken(TokenType::IDENTIFIER);
     }
-
-    bool hadError = false;
 
     bool eol() { return current >= source.length(); }
 

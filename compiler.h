@@ -21,7 +21,7 @@ public:
         buffer << file.rdbuf();
         std::string source = buffer.str();
 
-        run(source);
+        if (!run(source)) std::exit(65);
     }
 
     void repl() {
@@ -38,9 +38,11 @@ public:
 // Debug
 
 private:
-    void run(const std::string& source) {
+    bool run(const std::string& source) {
         Scanner scanner;
         auto tokens = scanner.scan(source); // Temporarily return tokens
         for (const Token& token: tokens) std::cout << token.toString() << "\n";
+
+        return !scanner.hadError;
     }
 };
