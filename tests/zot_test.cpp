@@ -41,7 +41,12 @@ public:
     void testScannerUnicode() {
         std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
             {"print(\"héllo 🎉\")", {"print", "(", "\"héllo 🎉\"", ")"}},
+            {"let 🎉 = 3", {"let", "🎉", "=", "3"}},
             {"let π = 3", {"let", "π", "=", "3"}},
+            {"let ẽ = 3", {"let", "ẽ", "=", "3"}},
+            {"let πr = 3", {"let", "πr", "=", "3"}},
+            {"let rπ = 3", {"let", "rπ", "=", "3"}},
+            {"let x1 = 3", {"let", "x1", "=", "3"}},
         };
 
         compareAll(tests, [&](const std::string& code) { return scanLexemes(code); });
