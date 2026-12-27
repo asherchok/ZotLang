@@ -8,6 +8,7 @@ struct ZotTest {
 
 public:
     void run() {
+        testScannerTypes();
         testScannerASCII();
         testScannerUnicode();
         return;
@@ -25,6 +26,16 @@ public:
         };
 
         compareAll(tests, [&](const std::string& code) { return scanLexemes(code); });
+    }
+
+    void testScannerTypes() {
+        std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
+            {"{ print(1) }", {"LEFT_BRACE", "PRINT", "LEFT_PAREN", "NUMBER", "RIGHT_PAREN", "NEWLINE", "RIGHT_BRACE", "NEWLINE", "END_OF_FILE"}},
+            {"x\n", {"IDENTIFIER", "NEWLINE", "END_OF_FILE"}},
+            {"", {"END_OF_FILE"}}
+        };
+
+        compareAll(tests, [&](const std::string& code) { return scanTypes(code); });
     }
 
     void testScannerUnicode() {
@@ -47,6 +58,13 @@ private:
         return lexemes;
     }
 
+    std::vector<std::string> scanTypes(const std::string& code) {
+        Scanner scanner;
+        std::vector<std::string> types;
+        for (const Token& t : scanner.scan(code)) types.push_back(TOKEN_NAMES.at(t.type));
+        return types;
+    }
+
     // Generic helper test functions
     template <typename T, typename Fn>
     void compareAll(const std::vector<std::pair<std::string, std::vector<T>>>& tests, Fn scan) {
@@ -65,6 +83,9 @@ private:
         if (expected.size() != actual.size()) {
             std::cerr << std::format("FAILED. Expected size: {}, Actual size: {}\n",
                                     expected.size(), actual.size());
+            std::cerr << "Actual: ";
+            for (const auto& a : actual) std::cerr << a << " ";
+            std::cerr << "\n";
             return false;
         }
 

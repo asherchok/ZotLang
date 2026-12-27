@@ -30,6 +30,7 @@ private:
             startLine = line;
             scanToken();
         }
+        insertNewline();
 
         tokens.push_back(
             Token(TokenType::END_OF_FILE, "", std::monostate{}, line)
@@ -44,7 +45,7 @@ private:
             case '(': addToken(TokenType::LEFT_PAREN); break;
             case ')': addToken(TokenType::RIGHT_PAREN); break;
             case '{': addToken(TokenType::LEFT_BRACE); break;
-            case '}': addToken(TokenType::RIGHT_BRACE); break;
+            case '}': insertNewline(); addToken(TokenType::RIGHT_BRACE); break;
             //case '.': addToken(TokenType::DOT); break; Not in grammar
             case ',': addToken(TokenType::COMMA); break;
             case '+': addToken(TokenType::PLUS); break;
@@ -148,6 +149,11 @@ private:
 
     void addToken(TokenType type, std::variant<std::monostate, int, std::string> literal) {
         tokens.push_back(Token(type, lexeme(), literal, startLine));
+    }
+
+    void insertNewline() {
+        if (tokens.empty() || tokens.back().type == TokenType::NEWLINE) return;
+        tokens.push_back(Token(TokenType::NEWLINE, "\n", std::monostate{}, startLine));
     }
 
     // Consume next byte only if it equals `expected`.
