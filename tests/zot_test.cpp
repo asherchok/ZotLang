@@ -144,6 +144,12 @@ public:
             {"print(, x)", {}},
             {"print(", {}},
             {"print(x + 1, )", {}}, // Should not work if no expr on right
+
+            // Many lines
+            {"let x = 3\nprint(x)", {"(let x 3)", "(print x)"}},
+            {"\n\nlet x = 3\n\n\nprint(x)\n", {"(let x 3)", "(print x)"}},
+            {"let x = 3 print(x)", {}},
+            {"let x = 3\n}", {}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });
@@ -173,7 +179,9 @@ private:
         Parser parser;
         parser.tokens = scanner.scan(code);
         try {
-            return { parser.parse()->toString() };
+            std::vector<std::string> result;
+            for (const StmtPtr& stmt : parser.parse()) result.push_back(stmt->toString());
+            return result;
         } catch (const std::runtime_error& e) {
             lastError = e.what();
             return {};

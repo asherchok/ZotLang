@@ -10,10 +10,11 @@ struct Parser {
     std::vector<Token> tokens;
     size_t current = 0;
 
-    StmtPtr parse() {
-        StmtPtr value = decl();
-        consume(TokenType::NEWLINE, "Expected end of line");
-        return value;
+    // program -> NEWLINE* decls? END_OF_FILE
+    std::vector<StmtPtr> parse() {
+        std::vector<StmtPtr> stmts = decls();
+        consume(TokenType::END_OF_FILE, "Unexpected '}'");
+        return stmts;
     }
 
     ExprPtr expr() { return logic_or(); }
@@ -41,6 +42,21 @@ struct Parser {
     }
 
     /* ------- BNF ------- */
+    // decls   -> decl ( NEWLINE+ decl )* NEWLINE*
+    // NEWLINE* ( decl NEWLINE+ )*
+    // skip blank lines... until we reach the end, 
+    // read a statement, require a newline, and skip blank lines
+    std::vector<StmtPtr> decls() {
+        std::vector<StmtPtr> stmts;
+        skipNewlines();
+        while (peek().type != TokenType::END_OF_FILE && peek().type != TokenType::RIGHT_BRACE) {
+            stmts.push_back(decl());
+            consume(TokenType::NEWLINE, "Expected end of line");
+            skipNewlines();
+        }
+        return stmts;
+    }
+
     // decl -> varDecl | exprStmt (TODO: funcDecl later)
     StmtPtr decl() {
         switch (peek().type) {
@@ -197,5 +213,9 @@ struct Parser {
         t == TokenType::GREATER_EQUAL   ||
         t == TokenType::LESS            ||
         t == TokenType::LESS_EQUAL;
+    }
+
+    void skipNewlines() {
+        while (match(TokenType::NEWLINE)) {};
     }
 };
