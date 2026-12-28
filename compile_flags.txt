@@ -1,4 +1,4 @@
 -std=c++20
--I.
+-Isrc
 -Itests
 -Ithird_party/utfcpp
