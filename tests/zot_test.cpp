@@ -1,4 +1,5 @@
 #include "compiler.h"
+#include "parser.h"
 
 struct ZotTest {
     Compiler compiler;
@@ -11,6 +12,8 @@ public:
         testScannerTypes();
         testScannerASCII();
         testScannerUnicode();
+
+        testParser();
         return;
     }
 
@@ -52,6 +55,17 @@ public:
         compareAll(tests, [&](const std::string& code) { return scanLexemes(code); });
     }
 
+    void testParser() {
+        std::vector<std::pair<std::string, std::vector<int>>> tests = {
+            {"3", {3}},
+            {"1 + 2 * 3", {7}},
+            {"8 / 4 / 2", {1}},
+            {"10 - 2 - 3", {5}},
+        };
+
+        compareAll(tests, [&](const std::string& code) { return evaluate(code); });
+    }
+
 private:
     std::vector<std::string> scanLexemes(const std::string& code) {
         Scanner scanner;
@@ -68,6 +82,13 @@ private:
         std::vector<std::string> types;
         for (const Token& t : scanner.scan(code)) types.push_back(TOKEN_NAMES.at(t.type));
         return types;
+    }
+
+    std::vector<int> evaluate(const std::string& code) {
+        Scanner scanner;
+        Parser parser;
+        parser.tokens = scanner.scan(code);
+        return { parser.term() };
     }
 
     // Generic helper test functions
