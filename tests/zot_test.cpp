@@ -176,6 +176,12 @@ public:
             {"else {}", {}},
             {"if a {} else", {}},
             {"if a {} else print(x)", {}},
+
+            // While
+            {"while x < 5 { print(x) }", {"(while (< x 5) (block (print x)))"}},
+            {"while true {}", {"(while true (block))"}},
+            {"while { print(x) }", {}},
+            {"while x < 5 print(x)", {}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });

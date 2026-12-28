@@ -82,3 +82,16 @@ struct IfStmt: Stmt {
         return result + ")";
     }
 };
+
+// while x < 5 { ... }
+struct WhileStmt: Stmt {
+    ExprPtr condition;
+    StmtPtr thenBranch;
+
+    WhileStmt(ExprPtr c, StmtPtr t) : 
+        condition(std::move(c)), thenBranch(std::move(t)) {}
+
+    std::string toString() const override {
+        return "(while " + condition->toString() + " " + thenBranch->toString() + ")";
+    }
+};

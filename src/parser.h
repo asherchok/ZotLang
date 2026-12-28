@@ -83,6 +83,8 @@ struct Parser {
                 return printStmt();
             case TokenType::IF:
                 return ifStmt();
+            case TokenType::WHILE:
+                return whileStmt();
             case TokenType::LEFT_BRACE:
                 return block();
             default:
@@ -121,6 +123,15 @@ struct Parser {
             current = saved; // no else, put newlines back
         }
         return std::make_unique<IfStmt>(std::move(condition), std::move(thenBranch), std::move(elseBranch));   
+    }
+
+    // whileStmt -> WHILE expr block
+    StmtPtr whileStmt() {
+        advance(); // take 'while'
+        ExprPtr condition = expr();
+        StmtPtr thenBranch = block();
+
+        return std::make_unique<WhileStmt>(std::move(condition), std::move(thenBranch));
     }
 
     // arguments -> expr ( COMMA expr )*
