@@ -192,6 +192,12 @@ public:
             {"5 = x", {}},
             {"x = y = 3", {}},
             {"if x = 5 {}", {}},
+
+            // Types
+            {"let x: Int = 3", {"(let x: Int 3)"}},
+            {"var x: Int", {"(var x: Int)"}},
+            {"var x", {}},
+            {"let x: = 3", {}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });

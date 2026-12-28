@@ -157,13 +157,23 @@ struct Parser {
         return args;
     }
 
-    // varDecl -> ( VAR | LET ) IDENTIFIER EQUAL expr
+    // varDecl -> ( VAR | LET ) IDENTIFIER ( COLON type )? ( EQUAL expr )?
     StmtPtr varDecl() {
         Token keyword = advance();   // assume caller already checked it's let or var
         Token name = consume(TokenType::IDENTIFIER, "Expected a name");
-        consume(TokenType::EQUAL, "Expected '='"); // Not used
-        ExprPtr value = expr();
-        return std::make_unique<VarStmt>(keyword, name, std::move(value));
+        ExprPtr value;
+        std::optional<Token> type;
+        if (match(TokenType::COLON)) type = consume(TokenType::IDENTIFIER, "Expected a type");
+        if (peek().type == TokenType::EQUAL) {
+            advance(); // don't care about '='
+            value = expr();
+        }
+
+        // Following Swift's convention, 'var x' alone is illegal w/o value and type
+        if (!type.has_value() && value == nullptr)
+            throw std::runtime_error(std::format("[Line {}] Expected a type or a value", peek().line));
+    
+        return std::make_unique<VarStmt>(keyword, name, std::move(value), type);
     }
 
     ExprPtr primary() {

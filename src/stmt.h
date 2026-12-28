@@ -2,6 +2,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <optional>
 #include "token.h"
 #include "expr.h"
 
@@ -17,12 +18,16 @@ struct VarStmt : Stmt {
     Token keyword;   // let or var
     Token name;      // x
     ExprPtr value;   // 3
+    std::optional<Token> type;   // empty if not written (: Int after identifier)
 
-    VarStmt(Token k, Token n, ExprPtr v)
-        : keyword(k), name(n), value(std::move(v)) {}
+    VarStmt(Token k, Token n, ExprPtr v, std::optional<Token> t = std::nullopt)
+        : keyword(k), name(n), value(std::move(v)), type(t) {}
 
     std::string toString() const override {
-        return "(" + keyword.lexeme + " " + name.lexeme + " " + value->toString() + ")";
+        std::string result = "(" + keyword.lexeme + " " + name.lexeme;
+        if (type)  result += ": " + type->lexeme;
+        if (value) result += " " + value->toString();
+        return result + ")";
     }
 };
 
