@@ -10,7 +10,7 @@ struct Parser {
     std::vector<Token> tokens;
     size_t current = 0;
 
-    // program -> NEWLINE* decls? END_OF_FILE
+    // program -> decls END_OF_FILE
     std::vector<StmtPtr> parse() {
         std::vector<StmtPtr> stmts = decls();
         consume(TokenType::END_OF_FILE, "Unexpected '}'");
@@ -76,11 +76,13 @@ struct Parser {
         }
     }
 
-    // stmt -> printStmt | block | exprStmt | ifStmt    (TODO: while, return, assign)
+    // stmt -> assignStmt | exprStmt | ifStmt | printStmt | returnStmt | whileStmt | block
     StmtPtr stmt() {
         switch (peek().type) {
             case TokenType::PRINT:
                 return printStmt();
+            case TokenType::RETURN:
+                return returnStmt();
             case TokenType::IF:
                 return ifStmt();
             case TokenType::WHILE:
@@ -174,6 +176,17 @@ struct Parser {
             throw std::runtime_error(std::format("[Line {}] Expected a type or a value", peek().line));
     
         return std::make_unique<VarStmt>(keyword, name, std::move(value), type);
+    }
+
+    // returnStmt -> RETURN expr?
+    StmtPtr returnStmt() {
+        ExprPtr value;
+        advance(); // don't care about 'return'
+        if (peek().type != TokenType::NEWLINE) {
+            value = expr();
+        }
+
+        return std::make_unique<ReturnStmt>(std::move(value));
     }
 
     ExprPtr primary() {

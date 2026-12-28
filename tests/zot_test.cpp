@@ -208,6 +208,13 @@ public:
             {"f(1,)", {}},
             {"f(1", {}},
             {"f(1)()", {"(call (call f 1))"}},
+
+            // Return
+            {"return", {"(return)"}},
+            {"return x + 1", {"(return (+ x 1))"}},
+            {"{ return }", {"(block (return))"}},
+            {"if a { return 1 }", {"(if a (block (return 1)))"}},
+            {"return return", {}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });

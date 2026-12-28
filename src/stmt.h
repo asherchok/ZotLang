@@ -112,3 +112,16 @@ struct AssignmentStmt: Stmt {
         return "(= " + identifier.lexeme + " " + expr->toString() + ")";
     }
 };
+
+// return x + 1
+struct ReturnStmt: Stmt {
+    ExprPtr value;
+
+    ReturnStmt(ExprPtr v) : value(std::move(v)) {}
+
+    std::string toString() const override {
+        std::string result = "(return";
+        if (value) result += " " + value->toString();
+        return result + ")";
+    }
+};
