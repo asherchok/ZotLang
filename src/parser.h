@@ -71,11 +71,11 @@ struct Parser {
     }
 
     ExprPtr unary() {
-        if (peek().type == TokenType::MINUS) {
+        if (isPrefix(peek().type)) {
             Token op = advance();
 
-            if (peek().type == TokenType::MINUS)
-                throw std::runtime_error(std::format("[Line {}] Use brackets for a double minus: -(-x)", peek().line));
+            if (isPrefix(peek().type))
+                throw std::runtime_error(std::format("[Line {}] Use brackets between two prefix operators", peek().line));
 
             return std::make_unique<UnaryExpr>(op, primary());
         }
@@ -136,6 +136,10 @@ struct Parser {
         }
         
         return left;
+    }
+
+    bool isPrefix(TokenType t) {
+        return t == TokenType::MINUS || t == TokenType::BANG;
     }
 
     bool isComparison(TokenType t) {
