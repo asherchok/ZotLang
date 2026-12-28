@@ -3,6 +3,10 @@
 
 struct ZotTest {
     Compiler compiler;
+    const std::string GREEN = "\033[32m";
+    const std::string RED   = "\033[31m";
+    const std::string RESET = "\033[0m";
+
     ZotTest() {
         compiler = Compiler();
     }
@@ -57,10 +61,30 @@ public:
 
     void testParser() {
         std::vector<std::pair<std::string, std::vector<int>>> tests = {
+            // Good ones
             {"3", {3}},
             {"1 + 2 * 3", {7}},
             {"8 / 4 / 2", {1}},
             {"10 - 2 - 3", {5}},
+            {"(1 + 2) * 3", {9}},
+            {"2 * (3 + (4 - 1))", {12}},
+
+            // Unary
+            {"-3", {-3}},
+            {"--3", {}},        // Swift does not allow this
+            {"-(-3)", {3}},     // brackets make it OK
+            {"5 - -3", {8}},    // minus, then a negative number
+
+            // Div by zero error
+            {"4 / 0", {}},
+            {"4 / (2 - 2)", {}},
+
+            // Malformed ones
+            {"1 2", {}},
+            {"(1 + 2", {}},
+            {"1 +", {}},
+            {"(1 2)", {}},
+            
         };
 
         compareAll(tests, [&](const std::string& code) { return evaluate(code); });
@@ -88,7 +112,12 @@ private:
         Scanner scanner;
         Parser parser;
         parser.tokens = scanner.scan(code);
-        return { parser.term() };
+        try {
+            return { parser.parse() };
+        } catch (const std::runtime_error& e) {
+            std::cerr << e.what() << "\n";
+            return {};
+        }
     }
 
     // Generic helper test functions
@@ -101,14 +130,16 @@ private:
             if (compare(expected, scan(code))) passed++;
         }
 
-        std::cout << passed << "/" << tests.size() << " passed\n";
+        std::cout << (passed == tests.size() ? GREEN : RED)
+          << passed << "/" << tests.size() << " passed" << RESET << "\n";
     }
 
     template <typename T>
     bool compare(const std::vector<T>& expected, const std::vector<T>& actual) {
         if (expected.size() != actual.size()) {
-            std::cerr << std::format("FAILED. Expected size: {}, Actual size: {}\n",
-                                    expected.size(), actual.size());
+            std::cerr << RED << "FAILED" << RESET
+                        << std::format(". Expected size: {}, Actual size: {}\n",
+                                        expected.size(), actual.size());
             std::cerr << "Actual: ";
             for (const auto& a : actual) std::cerr << a << " ";
             std::cerr << "\n";
@@ -117,7 +148,7 @@ private:
 
         for (size_t i = 0; i < expected.size(); i++) {
             if (expected[i] != actual[i]) {
-                std::cerr << std::format("FAILED at index {}. Expected: {}, Actual: {}\n",
+                std::cerr << RED << "FAILED" << RESET << std::format("FAILED at index {}. Expected: {}, Actual: {}\n",
                                         i, expected[i], actual[i]);
                 return false;
             }
