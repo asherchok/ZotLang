@@ -4,13 +4,14 @@
 #include <stdexcept>
 #include "token.h"
 #include "expr.h"
+#include "stmt.h"
 
 struct Parser {
     std::vector<Token> tokens;
     size_t current = 0;
 
-    ExprPtr parse() {
-        ExprPtr value = expr();
+    StmtPtr parse() {
+        StmtPtr value = decl();
         consume(TokenType::NEWLINE, "Expected end of line");
         return value;
     }
@@ -40,6 +41,52 @@ struct Parser {
     }
 
     /* ------- BNF ------- */
+    // decl -> varDecl | exprStmt (TODO: funcDecl later)
+    StmtPtr decl() {
+        switch (peek().type) {
+            case TokenType::LET:
+            case TokenType::VAR:
+                return varDecl();
+            case TokenType::PRINT:
+                return printStmt();
+            default:
+                return std::make_unique<ExprStmt>(expr());
+        }
+    }
+
+    // printStmt -> PRINT LEFT_PAREN arguments? RIGHT_PAREN
+    // Swift allows print() for some reason so we're following it
+    StmtPtr printStmt() {
+        advance(); // take 'print'
+        consume(TokenType::LEFT_PAREN, "Expected '('");
+        std::vector<ExprPtr> values;
+        if (peek().type != TokenType::RIGHT_PAREN) {
+            values = arguments();
+        }
+        consume(TokenType::RIGHT_PAREN, "Expected ')'");
+        return std::make_unique<PrintStmt>(std::move(values));
+    }
+
+    // arguments -> expr ( COMMA expr )*
+    std::vector<ExprPtr> arguments() {
+        std::vector<ExprPtr> args;
+        args.push_back(expr()); // This is the first expr()
+        while (match(TokenType::COMMA)) {
+            args.push_back(expr());
+        }
+
+        return args;
+    }
+
+    // varDecl -> ( VAR | LET ) IDENTIFIER EQUAL expr
+    StmtPtr varDecl() {
+        Token keyword = advance();   // assume caller already checked it's let or var
+        Token name = consume(TokenType::IDENTIFIER, "Expected a name");
+        consume(TokenType::EQUAL, "Expected '='"); // Not used
+        ExprPtr value = expr();
+        return std::make_unique<VarStmt>(keyword, name, std::move(value));
+    }
+
     ExprPtr primary() {
         switch (peek().type) {
             case TokenType::IDENTIFIER:

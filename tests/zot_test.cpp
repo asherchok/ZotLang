@@ -18,7 +18,8 @@ public:
         testScannerASCII();
         testScannerUnicode();
 
-        testParser();
+        testParserExpr();
+        testParserStmt();
         return;
     }
 
@@ -60,7 +61,7 @@ public:
         compareAll(__func__, tests, [&](const std::string& code) { return scanLexemes(code); });
     }
 
-    void testParser() {
+    void testParserExpr() {
         std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
             {"3", {"3"}},
             {"1 + 2 * 3", {"(+ 1 (* 2 3))"}},
@@ -120,6 +121,29 @@ public:
             {"(1 + 2", {}},
             {"1 +", {}},
             {"(1 2)", {}},
+        };
+
+        compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });
+    }
+
+    void testParserStmt() {
+        std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
+            {"let x = 3", {"(let x 3)"}},
+            {"var y = 1 + 2 * 3", {"(var y (+ 1 (* 2 3)))"}},
+            {"let ok = !done && x < 5", {"(let ok (&& (! done) (< x 5)))"}},
+            {"let = 3", {}},
+            {"let x 3", {}},
+            {"let x =", {}},
+            
+            // Printer
+            {"print(x)", {"(print x)"}},
+            {"print(x + 1, y)", {"(print (+ x 1) y)"}},
+            {"print x", {}},
+            {"print(x", {}},
+            {"print()", {"(print)"}},
+            {"print(, x)", {}},
+            {"print(", {}},
+            {"print(x + 1, )", {}}, // Should not work if no expr on right
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });

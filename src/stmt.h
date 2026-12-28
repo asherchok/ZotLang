@@ -1,0 +1,53 @@
+#pragma once
+#include <memory>
+#include <string>
+#include <vector>
+#include "token.h"
+#include "expr.h"
+
+struct Stmt {
+    virtual ~Stmt() = default;
+    virtual std::string toString() const = 0;
+};
+
+using StmtPtr = std::unique_ptr<Stmt>;
+
+// let x = 3
+struct VarStmt : Stmt {
+    Token keyword;   // let or var
+    Token name;      // x
+    ExprPtr value;   // 3
+
+    VarStmt(Token k, Token n, ExprPtr v)
+        : keyword(k), name(n), value(std::move(v)) {}
+
+    std::string toString() const override {
+        return "(" + keyword.lexeme + " " + name.lexeme + " " + value->toString() + ")";
+    }
+};
+
+// x + 1
+struct ExprStmt : Stmt {
+    ExprPtr expr;
+
+    ExprStmt(ExprPtr e) : expr(std::move(e)) {}
+
+    std::string toString() const override {
+        return expr->toString();
+    }
+};
+
+// print(x, y)
+struct PrintStmt: Stmt {
+    std::vector<ExprPtr> values;
+
+    PrintStmt(std::vector<ExprPtr> v) : values(std::move(v)) {}
+
+    std::string toString() const override {
+        std::string result = "(print";
+        for (const ExprPtr& value: values) {
+            result += " " + value->toString();
+        }
+        return result += ")";
+    }
+};
