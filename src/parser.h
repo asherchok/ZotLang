@@ -15,7 +15,7 @@ struct Parser {
         return value;
     }
 
-    ExprPtr expr() { return equality(); } // temporary for now
+    ExprPtr expr() { return logic_or(); }
 
     Token peek() {
         return tokens[current];
@@ -93,6 +93,28 @@ struct Parser {
             left = std::make_unique<BinaryExpr>(std::move(left), op, std::move(right));
         }
             
+        return left;
+    }
+
+    ExprPtr logic_and() {
+        ExprPtr left = equality();
+        while (peek().type == TokenType::AND_AND) {
+            Token op = advance();
+            ExprPtr right = equality();
+            left = std::make_unique<BinaryExpr>(std::move(left), op, std::move(right));
+        }
+        
+        return left;
+    }
+
+    ExprPtr logic_or() {
+        ExprPtr left = logic_and();
+        while (peek().type == TokenType::OR_OR) {
+            Token op = advance();
+            ExprPtr right = logic_and();
+            left = std::make_unique<BinaryExpr>(std::move(left), op, std::move(right));
+        }
+        
         return left;
     }
 
