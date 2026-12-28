@@ -122,19 +122,6 @@ public:
             {"1 +", {}},
             {"(1 2)", {}},
 
-            // Blocks
-            {"{ print(x) }", {"(block (print x))"}},
-            {"{\n let x = 3\n print(x)\n}", {"(block (let x 3) (print x))"}},
-            {"{}", {"(block)"}},
-            {"{ { print(1) } }", {"(block (block (print 1)))"}},
-            {"{ print(x)", {}},
-            {"{ print(x) } print(y)", {}},
-
-            // If
-            {"if x < 5 { print(x) }", {"(if (< x 5) (block (print x)))"}},
-            {"if true {}", {"(if true (block))"}},
-            {"if x < 5 print(x)", {}},
-            {"if { print(x) }", {}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });
@@ -164,6 +151,31 @@ public:
             {"\n\nlet x = 3\n\n\nprint(x)\n", {"(let x 3)", "(print x)"}},
             {"let x = 3 print(x)", {}},
             {"let x = 3\n}", {}},
+
+            // Blocks
+            {"{ print(x) }", {"(block (print x))"}},
+            {"{\n let x = 3\n print(x)\n}", {"(block (let x 3) (print x))"}},
+            {"{}", {"(block)"}},
+            {"{ { print(1) } }", {"(block (block (print 1)))"}},
+            {"{ print(x)", {}},
+            {"{ print(x) } print(y)", {}},
+
+            // If
+            {"if x < 5 { print(x) }", {"(if (< x 5) (block (print x)))"}},
+            {"if true {}", {"(if true (block))"}},
+            {"if x < 5 print(x)", {}},
+            {"if { print(x) }", {}},
+
+            // Else
+            {"if a {} else {}", {"(if a (block) (block))"}},
+            {"if a {}\nelse {}", {"(if a (block) (block))"}},
+            {"if a { print(1) } else { print(2) }", {"(if a (block (print 1)) (block (print 2)))"}},
+            {"if a {} else if b {}", {"(if a (block) (if b (block)))"}},
+            {"if a {} else if b {} else {}", {"(if a (block) (if b (block) (block)))"}},
+            {"if a {}\nprint(x)", {"(if a (block))", "(print x)"}},
+            {"else {}", {}},
+            {"if a {} else", {}},
+            {"if a {} else print(x)", {}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });

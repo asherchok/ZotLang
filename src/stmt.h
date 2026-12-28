@@ -71,10 +71,14 @@ struct BlockStmt: Stmt {
 struct IfStmt: Stmt {
     ExprPtr condition;
     StmtPtr thenBranch;
+    StmtPtr elseBranch;   // nullptr if there's no else
 
-    IfStmt(ExprPtr c, StmtPtr t) : condition(std::move(c)), thenBranch(std::move(t)) {}
+    IfStmt(ExprPtr c, StmtPtr t, StmtPtr e)
+        : condition(std::move(c)), thenBranch(std::move(t)), elseBranch(std::move(e)) {}
 
     std::string toString() const override {
-        return "(if " + condition->toString() + " " + thenBranch->toString() + ")";
+        std::string result = "(if " + condition->toString() + " " + thenBranch->toString();
+        if (elseBranch) result += " " + elseBranch->toString();
+        return result + ")";
     }
 };

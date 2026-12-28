@@ -109,7 +109,18 @@ struct Parser {
         advance(); // take 'if'
         ExprPtr condition = expr();
         StmtPtr thenBranch = block();
-        return std::make_unique<IfStmt>(std::move(condition), std::move(thenBranch));    
+        StmtPtr elseBranch; // nullptr by default unless there's something
+
+        size_t saved = current; // temporarily remember where we at
+        skipNewlines();
+        if (match(TokenType::ELSE)) {
+            if (peek().type == TokenType::IF) elseBranch = ifStmt();
+            else elseBranch = block();
+        } else {
+            // ifStmt() shouldn't eat the newline that decls() needs
+            current = saved; // no else, put newlines back
+        }
+        return std::make_unique<IfStmt>(std::move(condition), std::move(thenBranch), std::move(elseBranch));   
     }
 
     // arguments -> expr ( COMMA expr )*
