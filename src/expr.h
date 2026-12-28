@@ -1,4 +1,5 @@
 #pragma once
+#include <vector>
 #include <memory>
 #include "token.h"
 
@@ -59,6 +60,22 @@ struct VariableExpr : Expr {
     VariableExpr(Token n) : name(n) {}
 
     std::string toString() const override {
-        return name.lexeme; // invalid
+        return name.lexeme;
+    }
+};
+
+// add(x, y)
+struct CallExpr : Expr {
+    ExprPtr callee;                 // add
+    std::vector<ExprPtr> args;      // x, y
+
+    CallExpr(ExprPtr c, std::vector<ExprPtr> v) : callee(std::move(c)), args(std::move(v)) {}
+
+    std::string toString() const override {
+        std::string result = "(call " + callee->toString();
+        for (const ExprPtr& arg: args) {
+            result += " " + arg->toString();
+        }
+        return result += ")";
     }
 };

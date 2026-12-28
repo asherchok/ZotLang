@@ -198,6 +198,16 @@ public:
             {"var x: Int", {"(var x: Int)"}},
             {"var x", {}},
             {"let x: = 3", {}},
+
+            // Calls
+            {"add(1, 2)", {"(call add 1 2)"}},
+            {"f()", {"(call f)"}},
+            {"-f(1) + 2", {"(+ (- (call f 1)) 2)"}},
+            {"f(g(1))", {"(call f (call g 1))"}},
+            {"f()()", {"(call (call f))"}},
+            {"f(1,)", {}},
+            {"f(1", {}},
+            {"f(1)()", {"(call (call f 1))"}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });

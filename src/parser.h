@@ -213,10 +213,24 @@ struct Parser {
             if (isPrefix(peek().type))
                 throw std::runtime_error(std::format("[Line {}] Use brackets between two prefix operators", peek().line));
 
-            return std::make_unique<UnaryExpr>(op, primary());
+            return std::make_unique<UnaryExpr>(op, call());
         }
 
-        return primary();
+        return call();
+    }
+
+    // call  -> primary ( LEFT_PAREN arguments? RIGHT_PAREN )*
+    ExprPtr call() {
+        ExprPtr callee = primary();
+        // because one can do f()()
+        while (match(TokenType::LEFT_PAREN)) {
+            std::vector<ExprPtr> args;
+            if (peek().type != TokenType::RIGHT_PAREN) args = arguments();
+            consume(TokenType::RIGHT_PAREN, "Expected ')' after expression");
+            callee = std::make_unique<CallExpr>(std::move(callee), std::move(args));
+        }
+
+        return callee;
     }
 
     ExprPtr factor() {
