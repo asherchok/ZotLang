@@ -121,6 +121,14 @@ public:
             {"(1 + 2", {}},
             {"1 +", {}},
             {"(1 2)", {}},
+
+            // Blocks
+            {"{ print(x) }", {"(block (print x))"}},
+            {"{\n let x = 3\n print(x)\n}", {"(block (let x 3) (print x))"}},
+            {"{}", {"(block)"}},
+            {"{ { print(1) } }", {"(block (block (print 1)))"}},
+            {"{ print(x)", {}},
+            {"{ print(x) } print(y)", {}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });

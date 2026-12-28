@@ -51,3 +51,18 @@ struct PrintStmt: Stmt {
         return result += ")";
     }
 };
+
+// { decls() }
+struct BlockStmt: Stmt {
+    std::vector<StmtPtr> stmt;
+
+    BlockStmt(std::vector<StmtPtr> v) : stmt(std::move(v)) {}
+
+    std::string toString() const override {
+        std::string result = "(block";
+        for (const StmtPtr& value: stmt) {
+            result += " " + value->toString();
+        }
+        return result += ")";
+    }
+};

@@ -42,8 +42,8 @@ struct Parser {
     }
 
     /* ------- BNF ------- */
-    // decls   -> decl ( NEWLINE+ decl )* NEWLINE*
-    // NEWLINE* ( decl NEWLINE+ )*
+    // program -> decls END_OF_FILE
+    // decls -> NEWLINE* ( decl NEWLINE+ )*
     // skip blank lines... until we reach the end, 
     // read a statement, require a newline, and skip blank lines
     std::vector<StmtPtr> decls() {
@@ -57,14 +57,32 @@ struct Parser {
         return stmts;
     }
 
-    // decl -> varDecl | exprStmt (TODO: funcDecl later)
+    // block -> LEFT_BRACE decls RIGHT_BRACE
+    StmtPtr block() {
+        consume(TokenType::LEFT_BRACE, "Expected '{'");
+        std::vector<StmtPtr> stmts = decls();
+        consume(TokenType::RIGHT_BRACE, "Expected '}'");
+        return std::make_unique<BlockStmt>(std::move(stmts));
+    }
+
+    // decl -> varDecl | stmt     (TODO: funcDecl later)
     StmtPtr decl() {
         switch (peek().type) {
             case TokenType::LET:
             case TokenType::VAR:
                 return varDecl();
+            default:
+                return stmt();
+        }
+    }
+
+    // stmt -> printStmt | block | exprStmt     (TODO: if, while, return, assign)
+    StmtPtr stmt() {
+        switch (peek().type) {
             case TokenType::PRINT:
                 return printStmt();
+            case TokenType::LEFT_BRACE:
+                return block();
             default:
                 return std::make_unique<ExprStmt>(expr());
         }
