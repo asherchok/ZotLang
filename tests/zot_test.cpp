@@ -215,6 +215,16 @@ public:
             {"{ return }", {"(block (return))"}},
             {"if a { return 1 }", {"(if a (block (return 1)))"}},
             {"return return", {}},
+
+            // Functions
+            {"func f() {}", {"(func f () (block))"}},
+            {"func f(a: Int) { print(a) }", {"(func f (a: Int) (block (print a)))"}},
+            {"func add(a: Int, b: Int) -> Int { return a + b }",
+                {"(func add (a: Int b: Int) -> Int (block (return (+ a b))))"}},
+            {"func f(a) {}", {}},
+            {"func f(a: Int,) {}", {}},
+            {"func f() -> {}", {}},
+            {"func () {}", {}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });

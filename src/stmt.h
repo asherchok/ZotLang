@@ -5,6 +5,7 @@
 #include <optional>
 #include "token.h"
 #include "expr.h"
+#include "parameter.h"
 
 struct Stmt {
     virtual ~Stmt() = default;
@@ -123,5 +124,28 @@ struct ReturnStmt: Stmt {
         std::string result = "(return";
         if (value) result += " " + value->toString();
         return result + ")";
+    }
+};
+
+// func add(a: Int, b: Int) -> Int { ... }
+struct FuncStmt : Stmt {
+    Token name;                         // add
+    std::vector<Parameter> params;      // a: Int, b: Int
+    std::optional<Token> returnType;    // Int, or empty if there's no ->
+    StmtPtr body;                       // the block
+    
+    FuncStmt(Token n, std::vector<Parameter> p, 
+        std::optional<Token> rt, StmtPtr b) :
+        name(n), params(p), returnType(rt), body(std::move(b)) {}
+    // toString: "(func add (a: Int b: Int) -> Int (block (return (+ a b))))"
+    std::string toString() const override {
+        std::string result = "(func " + name.lexeme + " (";
+        for (size_t i = 0; i < params.size(); i++) {
+            if (i > 0) result += " ";
+            result += params[i].name.lexeme + ": " + params[i].type.lexeme;
+        }
+        result += ")";
+        if (returnType) result += " -> " + returnType->lexeme;
+        return result + " " + body->toString() + ")";
     }
 };

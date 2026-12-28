@@ -5,6 +5,7 @@
 #include "token.h"
 #include "expr.h"
 #include "stmt.h"
+#include "parameter.h"
 
 struct Parser {
     std::vector<Token> tokens;
@@ -65,12 +66,14 @@ struct Parser {
         return std::make_unique<BlockStmt>(std::move(stmts));
     }
 
-    // decl -> varDecl | stmt     (TODO: funcDecl later)
+    // decl -> varDecl | funcDecl | stmt
     StmtPtr decl() {
         switch (peek().type) {
             case TokenType::LET:
             case TokenType::VAR:
                 return varDecl();
+            case TokenType::FUNC:
+                return funcDecl();
             default:
                 return stmt();
         }
@@ -142,10 +145,10 @@ struct Parser {
 
     // assignStmt -> IDENTIFIER EQUAL expr
     StmtPtr assignStmt() {
-        Token name = consume(TokenType::IDENTIFIER, "Expected a name");
+        Token identifier = consume(TokenType::IDENTIFIER, "Expected an identifier");
         consume(TokenType::EQUAL, "Expected '='"); // Not used
         ExprPtr value = expr();
-        return std::make_unique<AssignmentStmt>(name, std::move(value));
+        return std::make_unique<AssignmentStmt>(identifier, std::move(value));
     }
 
     // arguments -> expr ( COMMA expr )*
@@ -162,7 +165,7 @@ struct Parser {
     // varDecl -> ( VAR | LET ) IDENTIFIER ( COLON type )? ( EQUAL expr )?
     StmtPtr varDecl() {
         Token keyword = advance();   // assume caller already checked it's let or var
-        Token name = consume(TokenType::IDENTIFIER, "Expected a name");
+        Token identifier = consume(TokenType::IDENTIFIER, "Expected an identifier");
         ExprPtr value;
         std::optional<Token> type;
         if (match(TokenType::COLON)) type = consume(TokenType::IDENTIFIER, "Expected a type");
@@ -175,7 +178,46 @@ struct Parser {
         if (!type.has_value() && value == nullptr)
             throw std::runtime_error(std::format("[Line {}] Expected a type or a value", peek().line));
     
-        return std::make_unique<VarStmt>(keyword, name, std::move(value), type);
+        return std::make_unique<VarStmt>(keyword, identifier, std::move(value), type);
+    }
+
+    // IDENTIFIER LEFT_PAREN parameters? RIGHT_PAREN ( ARROW type )? block
+    StmtPtr funcDecl() {
+        advance(); // don't care about 'func'
+        Token identifier = consume(TokenType::IDENTIFIER, "Expected an identifier");
+        consume(TokenType::LEFT_PAREN, "Expected '('");
+        std::vector<Parameter> params;
+        if (peek().type != TokenType::RIGHT_PAREN) {
+            params = parameters();
+        }
+        consume(TokenType::RIGHT_PAREN, "Expected ')'");
+        
+        std::optional<Token> type;
+        if (match(TokenType::ARROW)) {
+            type = consume(TokenType::IDENTIFIER, "Expected a type");
+        }
+
+        StmtPtr body = block();
+        return std::make_unique<FuncStmt>(identifier, params, type, std::move(body));
+    }
+
+    // PARAMETERS -> IDENTIFIER COLON type ( COMMA IDENTIFIER COLON type )*
+    std::vector<Parameter> parameters() {
+        std::vector<Parameter> params;
+        params.push_back(parameter());
+
+        while (match(TokenType::COMMA)) {
+            params.push_back(parameter());
+        }
+
+        return params;
+    }
+
+    Parameter parameter() {
+        Token name = consume(TokenType::IDENTIFIER, "Expected a parameter name");
+        consume(TokenType::COLON, "Expected ':'");
+        Token type = consume(TokenType::IDENTIFIER, "Expected a type");
+        return {name, type};
     }
 
     // returnStmt -> RETURN expr?
