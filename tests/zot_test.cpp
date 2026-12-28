@@ -182,6 +182,16 @@ public:
             {"while true {}", {"(while true (block))"}},
             {"while { print(x) }", {}},
             {"while x < 5 print(x)", {}},
+
+            // Assignment
+            {"x = 5", {"(= x 5)"}},
+            {"x = x + 1", {"(= x (+ x 1))"}},
+            {"while x < 5 { x = x + 1 }", {"(while (< x 5) (block (= x (+ x 1))))"}},
+            {"x == 5", {"(== x 5)"}},
+            {"x =", {}},
+            {"5 = x", {}},
+            {"x = y = 3", {}},
+            {"if x = 5 {}", {}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });

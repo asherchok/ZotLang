@@ -87,6 +87,10 @@ struct Parser {
                 return whileStmt();
             case TokenType::LEFT_BRACE:
                 return block();
+            case TokenType::IDENTIFIER:
+                // In Swift, one can either do `x = 5` or just `x`
+                if (tokens[current + 1].type == TokenType::EQUAL) return assignStmt();
+                return std::make_unique<ExprStmt>(expr());
             default:
                 return std::make_unique<ExprStmt>(expr());
         }
@@ -132,6 +136,14 @@ struct Parser {
         StmtPtr thenBranch = block();
 
         return std::make_unique<WhileStmt>(std::move(condition), std::move(thenBranch));
+    }
+
+    // assignStmt -> IDENTIFIER EQUAL expr
+    StmtPtr assignStmt() {
+        Token name = consume(TokenType::IDENTIFIER, "Expected a name");
+        consume(TokenType::EQUAL, "Expected '='"); // Not used
+        ExprPtr value = expr();
+        return std::make_unique<AssignmentStmt>(name, std::move(value));
     }
 
     // arguments -> expr ( COMMA expr )*

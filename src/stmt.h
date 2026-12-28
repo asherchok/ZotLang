@@ -95,3 +95,15 @@ struct WhileStmt: Stmt {
         return "(while " + condition->toString() + " " + thenBranch->toString() + ")";
     }
 };
+
+// x = 5
+struct AssignmentStmt: Stmt {
+    Token identifier;
+    ExprPtr expr;
+    AssignmentStmt(Token id, ExprPtr e) :
+        identifier(id), expr(std::move(e)) {}
+    
+    std::string toString() const override {
+        return "(= " + identifier.lexeme + " " + expr->toString() + ")";
+    }
+};
