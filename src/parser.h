@@ -10,10 +10,12 @@ struct Parser {
     size_t current = 0;
 
     ExprPtr parse() {
-        ExprPtr value = term();
+        ExprPtr value = expr();
         consume(TokenType::NEWLINE, "Expected end of line");
         return value;
     }
+
+    ExprPtr expr() { return equality(); } // temporary for now
 
     Token peek() {
         return tokens[current];
@@ -40,7 +42,7 @@ struct Parser {
     /* ------- BNF ------- */
     ExprPtr primary() {
         if (match(TokenType::LEFT_PAREN)) {
-            ExprPtr value = term();
+            ExprPtr value = expr();
             consume(TokenType::RIGHT_PAREN, "Expected ')' after expression");
             return value;
         }
@@ -81,5 +83,26 @@ struct Parser {
         }
         
         return left;
+    }
+
+    ExprPtr equality() {
+        ExprPtr left = term();
+        if (isComparison(peek().type)) {
+            Token op = advance();
+            ExprPtr right = term();
+            left = std::make_unique<BinaryExpr>(std::move(left), op, std::move(right));
+        }
+            
+        return left;
+    }
+
+    bool isComparison(TokenType t) {
+        return
+        t == TokenType::EQUAL_EQUAL     ||
+        t == TokenType::BANG_EQUAL      ||
+        t == TokenType::GREATER         ||
+        t == TokenType::GREATER_EQUAL   ||
+        t == TokenType::LESS            ||
+        t == TokenType::LESS_EQUAL;
     }
 };
