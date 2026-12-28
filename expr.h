@@ -1,0 +1,33 @@
+#pragma once
+#include <memory>
+#include "token.h"
+
+struct Expr {
+    // lets child types be deleted properly
+    virtual ~Expr() = default;
+};
+
+using ExprPtr = std::unique_ptr<Expr>;
+
+// 3
+struct LiteralExpr : Expr {
+    Literal value;
+    LiteralExpr(Literal v) : value(v) {}
+};
+
+// 1 + 2
+struct BinaryExpr : Expr {
+    ExprPtr left;
+    Token op;
+    ExprPtr right;
+    BinaryExpr(ExprPtr l, Token o, ExprPtr r)
+        : left(std::move(l)), op(o), right(std::move(r)) {}
+};
+
+// -3
+struct UnaryExpr : Expr {
+    Token op;
+    ExprPtr right;
+    UnaryExpr(Token o, ExprPtr r)
+        : op(o), right(std::move(r)) {}
+};

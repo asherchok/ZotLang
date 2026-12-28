@@ -3,6 +3,7 @@
 #include <format>
 #include <stdexcept>
 #include "token.h"
+#include "expr.h"
 
 struct Parser {
     std::vector<Token> tokens;
