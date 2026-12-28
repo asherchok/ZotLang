@@ -5,6 +5,7 @@
 struct Expr {
     // lets child types be deleted properly
     virtual ~Expr() = default;
+    virtual std::string toString() const = 0;
 };
 
 using ExprPtr = std::unique_ptr<Expr>;
@@ -13,6 +14,10 @@ using ExprPtr = std::unique_ptr<Expr>;
 struct LiteralExpr : Expr {
     Literal value;
     LiteralExpr(Literal v) : value(v) {}
+
+    std::string toString() const override {
+        return std::to_string(std::get<int>(value));   // only numbers for now
+    }
 };
 
 // 1 + 2
@@ -22,6 +27,10 @@ struct BinaryExpr : Expr {
     ExprPtr right;
     BinaryExpr(ExprPtr l, Token o, ExprPtr r)
         : left(std::move(l)), op(o), right(std::move(r)) {}
+
+    std::string toString() const override {
+        return "(" + op.lexeme + " " + left->toString() + " " + right->toString() + ")";
+    }
 };
 
 // -3
@@ -30,4 +39,8 @@ struct UnaryExpr : Expr {
     ExprPtr right;
     UnaryExpr(Token o, ExprPtr r)
         : op(o), right(std::move(r)) {}
+
+    std::string toString() const override {
+        return "(" + op.lexeme + " " + right->toString() + ")";
+    }
 };

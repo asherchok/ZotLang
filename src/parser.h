@@ -9,8 +9,8 @@ struct Parser {
     std::vector<Token> tokens;
     size_t current = 0;
 
-    int parse() {
-        int value = term();
+    ExprPtr parse() {
+        ExprPtr value = term();
         consume(TokenType::NEWLINE, "Expected end of line");
         return value;
     }
@@ -38,45 +38,46 @@ struct Parser {
     }
 
     /* ------- BNF ------- */
-    int primary() {
+    ExprPtr primary() {
         if (match(TokenType::LEFT_PAREN)) {
-            int value = term();
+            ExprPtr value = term();
             consume(TokenType::RIGHT_PAREN, "Expected ')' after expression");
             return value;
         }
-        return std::get<int>(consume(TokenType::NUMBER, "Expected a number or '('").literal);
+        Token number = consume(TokenType::NUMBER, "Expected a number or '('");
+        return std::make_unique<LiteralExpr>(number.literal);
     }
 
-    int unary() {
-        if (match(TokenType::MINUS)) {
+    ExprPtr unary() {
+        if (peek().type == TokenType::MINUS) {
+            Token op = advance();
+
             if (peek().type == TokenType::MINUS)
                 throw std::runtime_error(std::format("[Line {}] Use brackets for a double minus: -(-x)", peek().line));
-            return -primary();
+
+            return std::make_unique<UnaryExpr>(op, primary());
         }
 
         return primary();
     }
 
-    int factor() {
-        int left = unary();
+    ExprPtr factor() {
+        ExprPtr left = unary();
         while (peek().type == TokenType::STAR || peek().type == TokenType::SLASH) {
             Token op = advance();
-            int right = unary();
-            if (right == 0 && (op.type == TokenType::SLASH)) {
-                throw std::runtime_error(std::format("[Line {}] Cannot divide by zero!", op.line));
-            }
-            left = (op.type == TokenType::STAR) ? left * right : left / right;
+            ExprPtr right = unary();
+            left = std::make_unique<BinaryExpr>(std::move(left), op, std::move(right));
         }
             
         return left;
     }
 
-    int term() {
-        int left = factor();
+    ExprPtr term() {
+        ExprPtr left = factor();
         while (peek().type == TokenType::PLUS || peek().type == TokenType::MINUS) {
             Token op = advance();
-            int right = factor();
-            left = (op.type == TokenType::PLUS) ? left + right : left - right;
+            ExprPtr right = factor();
+            left = std::make_unique<BinaryExpr>(std::move(left), op, std::move(right));
         }
         
         return left;

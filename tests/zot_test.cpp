@@ -60,34 +60,32 @@ public:
     }
 
     void testParser() {
-        std::vector<std::pair<std::string, std::vector<int>>> tests = {
-            // Good ones
-            {"3", {3}},
-            {"1 + 2 * 3", {7}},
-            {"8 / 4 / 2", {1}},
-            {"10 - 2 - 3", {5}},
-            {"(1 + 2) * 3", {9}},
-            {"2 * (3 + (4 - 1))", {12}},
+        std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
+            {"3", {"3"}},
+            {"1 + 2 * 3", {"(+ 1 (* 2 3))"}},
+            {"4 / 0", {"(/ 4 0)"}},
+
+            // Order and brackets
+            {"8 / 4 / 2", {"(/ (/ 8 4) 2)"}},
+            {"10 - 2 - 3", {"(- (- 10 2) 3)"}},
+            {"(1 + 2) * 3", {"(* (+ 1 2) 3)"}},
+            {"2 * (3 + (4 - 1))", {"(* 2 (+ 3 (- 4 1)))"}},
 
             // Unary
-            {"-3", {-3}},
-            {"--3", {}},        // Swift does not allow this
-            {"-(-3)", {3}},     // brackets make it OK
-            {"5 - -3", {8}},    // minus, then a negative number
-
-            // Div by zero error
-            {"4 / 0", {}},
-            {"4 / (2 - 2)", {}},
+            {"-3", {"(- 3)"}},
+            {"-(-3)", {"(- (- 3))"}},
+            {"5 - -3", {"(- 5 (- 3))"}},
+            {"2 * -3", {"(* 2 (- 3))"}},
 
             // Malformed ones
+            {"--3", {}},
             {"1 2", {}},
             {"(1 + 2", {}},
             {"1 +", {}},
             {"(1 2)", {}},
-            
         };
 
-        compareAll(tests, [&](const std::string& code) { return evaluate(code); });
+        compareAll(tests, [&](const std::string& code) { return parseToString(code); });
     }
 
 private:
@@ -108,12 +106,12 @@ private:
         return types;
     }
 
-    std::vector<int> evaluate(const std::string& code) {
+    std::vector<std::string> parseToString(const std::string& code) {
         Scanner scanner;
         Parser parser;
         parser.tokens = scanner.scan(code);
         try {
-            return { parser.parse() };
+            return { parser.parse()->toString() };
         } catch (const std::runtime_error& e) {
             std::cerr << e.what() << "\n";
             return {};
