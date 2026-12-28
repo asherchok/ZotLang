@@ -5,7 +5,7 @@
 
 #include "token_type.h"
 
-using Literal = std::variant<std::monostate, int, std::string>;
+using Literal = std::variant<std::monostate, int, bool, std::string>;
 
 struct Token {
     TokenType type;

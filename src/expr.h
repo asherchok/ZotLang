@@ -16,7 +16,15 @@ struct LiteralExpr : Expr {
     LiteralExpr(Literal v) : value(v) {}
 
     std::string toString() const override {
-        return std::to_string(std::get<int>(value));   // only numbers for now
+        if (std::holds_alternative<std::monostate>(value)) 
+            return "nil";
+        else if (std::holds_alternative<bool>(value))
+            return std::get<bool>(value) ? "true" : "false";
+        // STRING -> "\"" <like Lox, any char except "\"">* "\""
+        else if (std::holds_alternative<std::string>(value))
+            return "\"" + std::get<std::string>(value) + "\"";
+        else 
+            return std::to_string(std::get<int>(value));   // only numbers for now
     }
 };
 
@@ -42,5 +50,15 @@ struct UnaryExpr : Expr {
 
     std::string toString() const override {
         return "(" + op.lexeme + " " + right->toString() + ")";
+    }
+};
+
+// x
+struct VariableExpr : Expr {
+    Token name;
+    VariableExpr(Token n) : name(n) {}
+
+    std::string toString() const override {
+        return name.lexeme; // invalid
     }
 };

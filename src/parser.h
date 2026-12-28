@@ -41,13 +41,33 @@ struct Parser {
 
     /* ------- BNF ------- */
     ExprPtr primary() {
-        if (match(TokenType::LEFT_PAREN)) {
-            ExprPtr value = expr();
-            consume(TokenType::RIGHT_PAREN, "Expected ')' after expression");
-            return value;
+        switch (peek().type) {
+            case TokenType::IDENTIFIER:
+                return std::make_unique<VariableExpr>(advance());
+
+            case TokenType::NUMBER:
+            case TokenType::STRING:
+                return std::make_unique<LiteralExpr>(advance().literal);
+
+            case TokenType::TRUE:
+                advance();
+                return std::make_unique<LiteralExpr>(true);
+            case TokenType::FALSE:
+                advance();
+                return std::make_unique<LiteralExpr>(false);
+            case TokenType::NIL:
+                advance();
+                return std::make_unique<LiteralExpr>(std::monostate{});
+            case TokenType::LEFT_PAREN: {
+                advance();
+                ExprPtr value = expr();
+                consume(TokenType::RIGHT_PAREN, "Expected ')' after expression");
+                return value;
+            }
+
+            default:
+                throw std::runtime_error(std::format("[Line {}] Expected an expression", peek().line));
         }
-        Token number = consume(TokenType::NUMBER, "Expected a number or '('");
-        return std::make_unique<LiteralExpr>(number.literal);
     }
 
     ExprPtr unary() {

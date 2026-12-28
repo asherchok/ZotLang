@@ -164,7 +164,7 @@ private:
 
     void addToken(TokenType type) { addToken(type, std::monostate{}); }
 
-    void addToken(TokenType type, std::variant<std::monostate, int, std::string> literal) {
+    void addToken(TokenType type, Literal literal) {
         tokens.push_back(Token(type, lexeme(), literal, startLine));
     }
 

@@ -3,6 +3,7 @@
 
 struct ZotTest {
     Compiler compiler;
+    std::string lastError;
     const std::string GREEN = "\033[32m";
     const std::string RED   = "\033[31m";
     const std::string RESET = "\033[0m";
@@ -32,7 +33,7 @@ public:
             {"var value : Bool = false", {"var", "value", ":", "Bool", "=", "false"}},
         };
 
-        compareAll(tests, [&](const std::string& code) { return scanLexemes(code); });
+        compareAll(__func__, tests, [&](const std::string& code) { return scanLexemes(code); });
     }
 
     void testScannerTypes() {
@@ -42,7 +43,7 @@ public:
             {"", {"END_OF_FILE"}}
         };
 
-        compareAll(tests, [&](const std::string& code) { return scanTypes(code); });
+        compareAll(__func__, tests, [&](const std::string& code) { return scanTypes(code); });
     }
 
     void testScannerUnicode() {
@@ -56,7 +57,7 @@ public:
             {"let x1 = 3", {"let", "x1", "=", "3"}},
         };
 
-        compareAll(tests, [&](const std::string& code) { return scanLexemes(code); });
+        compareAll(__func__, tests, [&](const std::string& code) { return scanLexemes(code); });
     }
 
     void testParser() {
@@ -87,6 +88,26 @@ public:
             {"1 < 2 || 3 < 4 && 5 < 6", {"(|| (< 1 2) (&& (< 3 4) (< 5 6)))"}},
             {"1 < 2 && 3 < 4 && 5 < 6", {"(&& (&& (< 1 2) (< 3 4)) (< 5 6))"}},
 
+            // Names
+            {"x", {"x"}},
+            {"x < 5", {"(< x 5)"}},
+            {"-x + 1", {"(+ (- x) 1)"}},
+            {"x y", {}},
+
+            // Bools
+            {"true", {"true"}},
+            {"false || x < 5", {"(|| false (< x 5))"}},
+            {"true == false", {"(== true false)"}},
+
+            // Strings
+            {"\"hi\"", {"\"hi\""}},
+            {"\"a\" + \"b\"", {"(+ \"a\" \"b\")"}},
+            {"x == \"x\"", {"(== x \"x\")"}},
+
+            // Nil
+            {"nil", {"nil"}},
+            {"x == nil", {"(== x nil)"}},
+
             // Malformed ones
             {"--3", {}},
             {"1 2", {}},
@@ -95,7 +116,7 @@ public:
             {"(1 2)", {}},
         };
 
-        compareAll(tests, [&](const std::string& code) { return parseToString(code); });
+        compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });
     }
 
 private:
@@ -117,29 +138,31 @@ private:
     }
 
     std::vector<std::string> parseToString(const std::string& code) {
+        lastError = "";
         Scanner scanner;
         Parser parser;
         parser.tokens = scanner.scan(code);
         try {
             return { parser.parse()->toString() };
         } catch (const std::runtime_error& e) {
-            std::cerr << e.what() << "\n";
+            lastError = e.what();
             return {};
         }
     }
 
     // Generic helper test functions
     template <typename T, typename Fn>
-    void compareAll(const std::vector<std::pair<std::string, std::vector<T>>>& tests, Fn scan) {
+    void compareAll(const std::string& name, const std::vector<std::pair<std::string, std::vector<T>>>& tests, Fn scan) {
         size_t passed = 0;
 
         for (const auto& [code, expected] : tests) {
-            std::cout << "Test: " << code << "\n";
             if (compare(expected, scan(code))) passed++;
+            else std::cerr << "  in test: " << code << "\n  " << lastError << "\n";
         }
 
         std::cout << (passed == tests.size() ? GREEN : RED)
-          << passed << "/" << tests.size() << " passed" << RESET << "\n";
+          << std::format("{:<20} {:>2}/{:>2} passed", name, passed, tests.size())
+          << RESET << "\n";    
     }
 
     template <typename T>
@@ -162,7 +185,7 @@ private:
             }
         }
 
-        std::cout << "PASSED\n";
+        //std::cout << "PASSED\n";
         return true;
     }
 };
