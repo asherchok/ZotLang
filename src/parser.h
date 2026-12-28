@@ -76,11 +76,13 @@ struct Parser {
         }
     }
 
-    // stmt -> printStmt | block | exprStmt     (TODO: if, while, return, assign)
+    // stmt -> printStmt | block | exprStmt | ifStmt    (TODO: while, return, assign)
     StmtPtr stmt() {
         switch (peek().type) {
             case TokenType::PRINT:
                 return printStmt();
+            case TokenType::IF:
+                return ifStmt();
             case TokenType::LEFT_BRACE:
                 return block();
             default:
@@ -99,6 +101,15 @@ struct Parser {
         }
         consume(TokenType::RIGHT_PAREN, "Expected ')'");
         return std::make_unique<PrintStmt>(std::move(values));
+    }
+
+    // Do else block later
+    // ifStmt -> IF expr block ( NEWLINE* ELSE ( ifStmt | block ) )?
+    StmtPtr ifStmt() {
+        advance(); // take 'if'
+        ExprPtr condition = expr();
+        StmtPtr thenBranch = block();
+        return std::make_unique<IfStmt>(std::move(condition), std::move(thenBranch));    
     }
 
     // arguments -> expr ( COMMA expr )*

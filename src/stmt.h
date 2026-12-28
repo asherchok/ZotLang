@@ -66,3 +66,15 @@ struct BlockStmt: Stmt {
         return result += ")";
     }
 };
+
+// if x < 5 { ... }
+struct IfStmt: Stmt {
+    ExprPtr condition;
+    StmtPtr thenBranch;
+
+    IfStmt(ExprPtr c, StmtPtr t) : condition(std::move(c)), thenBranch(std::move(t)) {}
+
+    std::string toString() const override {
+        return "(if " + condition->toString() + " " + thenBranch->toString() + ")";
+    }
+};

@@ -129,6 +129,12 @@ public:
             {"{ { print(1) } }", {"(block (block (print 1)))"}},
             {"{ print(x)", {}},
             {"{ print(x) } print(y)", {}},
+
+            // If
+            {"if x < 5 { print(x) }", {"(if (< x 5) (block (print x)))"}},
+            {"if true {}", {"(if true (block))"}},
+            {"if x < 5 print(x)", {}},
+            {"if { print(x) }", {}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });
