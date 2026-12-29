@@ -35,6 +35,13 @@ struct VarStmt : Stmt {
         if (value) result += " " + value->toString();
         return result + ")";
     }
+
+    void check(Sema& sema) const override {
+        if (!value) throw std::runtime_error("a variable without a value is not supported yet");
+        Type valueType = value->check(sema);
+        if (!sema.declare(name.lexeme, Symbol{valueType, keyword.type == TokenType::LET}))
+            throw std::runtime_error("invalid redeclaration of '" + name.lexeme + "'");
+    }
 };
 
 // x + 1
@@ -45,6 +52,10 @@ struct ExprStmt : Stmt {
 
     std::string toString() const override {
         return expr->toString();
+    }
+
+    void check(Sema& sema) const override {
+        expr->check(sema);
     }
 };
 
@@ -60,6 +71,12 @@ struct PrintStmt: Stmt {
             result += " " + value->toString();
         }
         return result += ")";
+    }
+
+    void check(Sema& sema) const override {
+        for (auto& value: values) {
+            value->check(sema);
+        }
     }
 };
 

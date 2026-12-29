@@ -74,6 +74,15 @@ struct VariableExpr : Expr {
     std::string toString() const override {
         return name.lexeme;
     }
+
+    Type check(Sema& sema) const override {
+        const Symbol* symbol = sema.lookup(name.lexeme);
+
+        if (symbol == nullptr)
+            throw std::runtime_error("cannot find '" + name.lexeme + "' in scope");
+        
+        return symbol->type;
+    }
 };
 
 // add(x, y)
