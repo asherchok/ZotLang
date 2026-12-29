@@ -20,6 +20,8 @@ public:
 
         testParserExpr();
         testParserStmt();
+
+        testSema();
         return;
     }
 
@@ -229,6 +231,32 @@ public:
         compareAll(__func__, tests, [&](const std::string& code) { return parseToString(code); });
     }
 
+    void testSema() {
+        std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
+            // if, while
+            {"if true { }", {}},
+            {"if 5 { }", {"cannot convert value of type 'Int' to expected condition type 'Bool'"}},
+            {"while \"hi\" { }", {"cannot convert value of type 'String' to expected condition type 'Bool'"}},
+            {"if true {\n while 5 { }\n}", {"cannot convert value of type 'Int' to expected condition type 'Bool'"}},
+
+            // names and scopes
+            {"let x = 1\nprint(x)", {}},
+            {"print(y)", {"cannot find 'y' in scope"}},
+            {"let x = x", {"cannot find 'x' in scope"}},
+            {"let x = 1\nlet x = 2", {"invalid redeclaration of 'x'"}},
+            {"let x = 1\nif true {\n let x = 2\n}", {}},
+            {"if true {\n let x = 1\n}\nprint(x)", {"cannot find 'x' in scope"}},
+
+            // assignment
+            {"var x = 1\nx = 2", {}},
+            {"var x = 1\nif true {\n x = 2\n}", {}},
+            {"x = 5", {"cannot find 'x' in scope"}},
+            {"let x = 1\nx = 2", {"cannot assign to value: 'x' is a 'let' constant"}},
+            {"var x = 1\nx = \"hi\"", {"cannot assign value of type 'String' to type 'Int'"}},
+        };
+        compareAll(__func__, tests, [&](const std::string& code) { return semaErrors(code); });
+    }
+
 private:
     std::vector<std::string> scanLexemes(const std::string& code) {
         Scanner scanner;
@@ -259,6 +287,20 @@ private:
         } catch (const std::runtime_error& e) {
             lastError = e.what();
             return {};
+        }
+    }
+
+    std::vector<std::string> semaErrors(const std::string& code) {
+        lastError = "";
+        Scanner scanner;
+        Parser parser;
+        Sema sema;
+        parser.tokens = scanner.scan(code);
+        try {
+            for (const StmtPtr& stmt : parser.parse()) stmt->check(sema);
+            return {};
+        } catch (const std::runtime_error& e) {
+            return {e.what()};
         }
     }
 

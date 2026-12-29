@@ -160,6 +160,23 @@ struct AssignStmt: Stmt {
     std::string toString() const override {
         return "(= " + name.lexeme + " " + value->toString() + ")";
     }
+
+    void check(Sema& sema) const override {
+        const Symbol* symbol = sema.lookup(name.lexeme);
+        // Three scenarios that assignment could go wrong.
+        // 1. If symbol doesnt even exist, throw
+        if (symbol == nullptr)
+            throw std::runtime_error("cannot find '" + name.lexeme + "' in scope");
+
+        // 2. If symbol exists, but it is a let, throw
+        if (symbol->isLet)
+            throw std::runtime_error("cannot assign to value: '" + name.lexeme + "' is a 'let' constant");
+
+        // 3. It's var, but type mismatch
+        Type valueType = value->check(sema), symbolType = symbol->type;
+        if (symbolType != valueType)
+            throw std::runtime_error("cannot assign value of type '" + typeName(valueType) + "' to type '" + typeName(symbolType) + "'");
+    }
 };
 
 // return x + 1
