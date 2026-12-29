@@ -24,7 +24,6 @@ public:
     }
 
 // -- PARSER --
-// TODO: Introduce multi-line blocks?
     void testScannerASCII() {
         std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
             {"print(\"hello world!\")", {"print", "(", "\"hello world!\"", ")"}},

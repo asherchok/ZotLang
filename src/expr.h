@@ -2,11 +2,16 @@
 #include <vector>
 #include <memory>
 #include "token.h"
+#include <stdexcept>
+#include "sema.h"
 
 struct Expr {
     // lets child types be deleted properly
     virtual ~Expr() = default;
     virtual std::string toString() const = 0;
+    virtual Type check(Sema& sema) const {
+        throw std::runtime_error("check() not written yet: " + toString());
+    }
 };
 
 using ExprPtr = std::unique_ptr<Expr>;
@@ -26,6 +31,13 @@ struct LiteralExpr : Expr {
             return "\"" + std::get<std::string>(value) + "\"";
         else 
             return std::to_string(std::get<int>(value));   // only numbers for now
+    }
+
+    Type check(Sema& sema) const override {
+        if (std::holds_alternative<int>(value)) return Type::Int;
+        if (std::holds_alternative<bool>(value)) return Type::Bool;
+        if (std::holds_alternative<std::string>(value)) return Type::String;
+        throw std::runtime_error("nil is not supported yet");
     }
 };
 

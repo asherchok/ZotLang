@@ -6,10 +6,15 @@
 #include "token.h"
 #include "expr.h"
 #include "parameter.h"
+#include <stdexcept>
+#include "sema.h"
 
 struct Stmt {
     virtual ~Stmt() = default;
     virtual std::string toString() const = 0;
+    virtual void check(Sema& sema) const {
+        throw std::runtime_error("check() not written yet: " + toString());
+    }
 };
 
 using StmtPtr = std::unique_ptr<Stmt>;
@@ -71,6 +76,16 @@ struct BlockStmt: Stmt {
         }
         return result += ")";
     }
+    
+    void check(Sema& sema) const override {
+        sema.openScope();
+        
+        for (auto& stmt: stmts) {
+            stmt->check(sema);
+        }
+
+        sema.closeScope();
+    }
 };
 
 // if x < 5 { ... }
@@ -87,6 +102,15 @@ struct IfStmt: Stmt {
         if (elseBranch) result += " " + elseBranch->toString();
         return result + ")";
     }
+
+    void check(Sema& sema) const override {
+        Type type = condition->check(sema);
+        if (type != Type::Bool)
+            throw std::runtime_error("cannot convert value of type '" + typeName(type) + "' to expected condition type 'Bool'");
+        
+        thenBranch->check(sema);
+        if (elseBranch) elseBranch->check(sema);
+    }
 };
 
 // while x < 5 { ... }
@@ -99,6 +123,13 @@ struct WhileStmt: Stmt {
 
     std::string toString() const override {
         return "(while " + condition->toString() + " " + body->toString() + ")";
+    }
+
+    void check(Sema& sema) const override {
+        Type type = condition->check(sema);
+        if (type != Type::Bool)
+            throw std::runtime_error("cannot convert value of type '" + typeName(type) + "' to expected condition type 'Bool'");
+        body->check(sema);
     }
 };
 

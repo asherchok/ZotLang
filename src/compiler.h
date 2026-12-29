@@ -48,7 +48,11 @@ private:
 
         try {
             TreePrinter printer;
-            for (const StmtPtr& stmt : parser.parse()) printer.print(stmt->toString());
+            Sema sema;
+            for (const StmtPtr& stmt : parser.parse()) {
+                printer.print(stmt->toString());
+                stmt->check(sema);
+            }
         } catch (const std::runtime_error& e) {
             std::cerr << e.what() << "\n";
             return false;

@@ -1,4 +1,4 @@
-// clang++ @compile_flags.txt -Wall src/main.cpp -o zotlang && ./zotlang demo.zotl
+// clang++ @compile_flags.txt -Wall src/main.cpp -o zotlang && ./zotlang examples/demo.zotl
 func add(a: Int, b: Int) -> Int {
     return a + b
 }

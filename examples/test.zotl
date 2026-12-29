@@ -1,0 +1,2 @@
+// clang++ @compile_flags.txt -Wall src/main.cpp -o zotlang && ./zotlang examples/test.zotl
+if true { } else if "hi" { }

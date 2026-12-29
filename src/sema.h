@@ -1,0 +1,52 @@
+#pragma once
+#include <string>
+#include <unordered_map>
+#include <ranges>
+#include <vector>
+
+enum class Type { Int, Bool, String, Void };
+
+inline std::string typeName(Type type) {
+    switch (type) {
+        case Type::Int:    return "Int";
+        case Type::Bool:   return "Bool";
+        case Type::String: return "String";
+        case Type::Void:   return "Void";
+    }
+    return "?";
+}
+
+struct Symbol {
+    Type type;
+    bool isLet;
+};
+
+struct Sema {
+    std::vector<std::unordered_map<std::string, Symbol>> scopes = {{}};
+
+    void openScope() {
+        scopes.push_back(std::unordered_map<std::string, Symbol>());
+    }
+
+    void closeScope() {
+        scopes.pop_back();
+    }
+
+    // false if the name is already in the TOP scope
+    bool declare(const std::string& name, Symbol symbol) {
+        auto& topScope = scopes.back();
+        if (topScope.contains(name)) return false;
+        topScope[name] = symbol; // declare it
+        return true;
+    }
+
+    // search top to bottom, nullptr if it's not found anywhere
+    const Symbol* lookup(const std::string& name) {
+        for (const auto& scope: scopes | std::ranges::views::reverse) {
+            if (scope.contains(name)) {
+                return &scope.at(name);
+            }
+        }
+        return nullptr;
+    }
+};
