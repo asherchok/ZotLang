@@ -18,7 +18,8 @@ struct Parser {
         return stmts;
     }
 
-    ExprPtr expr() { return logic_or(); }
+    // expr -> logicOr
+    ExprPtr expr() { return logicOr(); }
 
     Token peek() {
         return tokens[current];
@@ -43,7 +44,6 @@ struct Parser {
     }
 
     /* ------- BNF ------- */
-    // program -> decls END_OF_FILE
     // decls -> NEWLINE* ( decl NEWLINE+ )*
     // skip blank lines... until we reach the end, 
     // read a statement, require a newline, and skip blank lines
@@ -114,7 +114,6 @@ struct Parser {
         return std::make_unique<PrintStmt>(std::move(values));
     }
 
-    // Do else block later
     // ifStmt -> IF expr block ( NEWLINE* ELSE ( ifStmt | block ) )?
     StmtPtr ifStmt() {
         advance(); // take 'if'
@@ -138,17 +137,17 @@ struct Parser {
     StmtPtr whileStmt() {
         advance(); // take 'while'
         ExprPtr condition = expr();
-        StmtPtr thenBranch = block();
+        StmtPtr body = block();
 
-        return std::make_unique<WhileStmt>(std::move(condition), std::move(thenBranch));
+        return std::make_unique<WhileStmt>(std::move(condition), std::move(body));
     }
 
     // assignStmt -> IDENTIFIER EQUAL expr
     StmtPtr assignStmt() {
-        Token identifier = consume(TokenType::IDENTIFIER, "Expected an identifier");
+        Token name = consume(TokenType::IDENTIFIER, "Expected an identifier");
         consume(TokenType::EQUAL, "Expected '='"); // Not used
         ExprPtr value = expr();
-        return std::make_unique<AssignmentStmt>(identifier, std::move(value));
+        return std::make_unique<AssignStmt>(name, std::move(value));
     }
 
     // arguments -> expr ( COMMA expr )*
@@ -165,7 +164,7 @@ struct Parser {
     // varDecl -> ( VAR | LET ) IDENTIFIER ( COLON type )? ( EQUAL expr )?
     StmtPtr varDecl() {
         Token keyword = advance();   // assume caller already checked it's let or var
-        Token identifier = consume(TokenType::IDENTIFIER, "Expected an identifier");
+        Token name = consume(TokenType::IDENTIFIER, "Expected an identifier");
         ExprPtr value;
         std::optional<Token> type;
         if (match(TokenType::COLON)) type = consume(TokenType::IDENTIFIER, "Expected a type");
@@ -178,13 +177,13 @@ struct Parser {
         if (!type.has_value() && value == nullptr)
             throw std::runtime_error(std::format("[Line {}] Expected a type or a value", peek().line));
     
-        return std::make_unique<VarStmt>(keyword, identifier, std::move(value), type);
+        return std::make_unique<VarStmt>(keyword, name, std::move(value), type);
     }
 
-    // IDENTIFIER LEFT_PAREN parameters? RIGHT_PAREN ( ARROW type )? block
+    // funcDecl -> FUNC IDENTIFIER LEFT_PAREN parameters? RIGHT_PAREN ( ARROW type )? block
     StmtPtr funcDecl() {
         advance(); // don't care about 'func'
-        Token identifier = consume(TokenType::IDENTIFIER, "Expected an identifier");
+        Token name = consume(TokenType::IDENTIFIER, "Expected an identifier");
         consume(TokenType::LEFT_PAREN, "Expected '('");
         std::vector<Parameter> params;
         if (peek().type != TokenType::RIGHT_PAREN) {
@@ -192,16 +191,16 @@ struct Parser {
         }
         consume(TokenType::RIGHT_PAREN, "Expected ')'");
         
-        std::optional<Token> type;
+        std::optional<Token> returnType;
         if (match(TokenType::ARROW)) {
-            type = consume(TokenType::IDENTIFIER, "Expected a type");
+            returnType = consume(TokenType::IDENTIFIER, "Expected a type");
         }
 
         StmtPtr body = block();
-        return std::make_unique<FuncStmt>(identifier, params, type, std::move(body));
+        return std::make_unique<FuncStmt>(name, params, returnType, std::move(body));
     }
 
-    // PARAMETERS -> IDENTIFIER COLON type ( COMMA IDENTIFIER COLON type )*
+    // parameters -> IDENTIFIER COLON type ( COMMA IDENTIFIER COLON type )*
     std::vector<Parameter> parameters() {
         std::vector<Parameter> params;
         params.push_back(parameter());
@@ -213,6 +212,7 @@ struct Parser {
         return params;
     }
 
+    // parameter -> IDENTIFIER COLON type
     Parameter parameter() {
         Token name = consume(TokenType::IDENTIFIER, "Expected a parameter name");
         consume(TokenType::COLON, "Expected ':'");
@@ -231,6 +231,7 @@ struct Parser {
         return std::make_unique<ReturnStmt>(std::move(value));
     }
 
+    // primary -> NUMBER | STRING | TRUE | FALSE | NIL | IDENTIFIER | LEFT_PAREN expr RIGHT_PAREN
     ExprPtr primary() {
         switch (peek().type) {
             case TokenType::IDENTIFIER:
@@ -261,6 +262,7 @@ struct Parser {
         }
     }
 
+    // unary -> ( BANG | MINUS )? call
     ExprPtr unary() {
         if (isPrefix(peek().type)) {
             Token op = advance();
@@ -274,7 +276,7 @@ struct Parser {
         return call();
     }
 
-    // call  -> primary ( LEFT_PAREN arguments? RIGHT_PAREN )*
+    // call -> primary ( LEFT_PAREN arguments? RIGHT_PAREN )*
     ExprPtr call() {
         ExprPtr callee = primary();
         // because one can do f()()
@@ -288,6 +290,7 @@ struct Parser {
         return callee;
     }
 
+    // factor -> unary ( ( STAR | SLASH ) unary )*
     ExprPtr factor() {
         ExprPtr left = unary();
         while (peek().type == TokenType::STAR || peek().type == TokenType::SLASH) {
@@ -299,6 +302,7 @@ struct Parser {
         return left;
     }
 
+    // term -> factor ( ( PLUS | MINUS ) factor )*
     ExprPtr term() {
         ExprPtr left = factor();
         while (peek().type == TokenType::PLUS || peek().type == TokenType::MINUS) {
@@ -310,6 +314,7 @@ struct Parser {
         return left;
     }
 
+    // equality -> term ( ( == | != | > | >= | < | <= ) term )?
     ExprPtr equality() {
         ExprPtr left = term();
         if (isComparison(peek().type)) {
@@ -321,7 +326,8 @@ struct Parser {
         return left;
     }
 
-    ExprPtr logic_and() {
+    // logicAnd -> equality ( AND_AND equality )*
+    ExprPtr logicAnd() {
         ExprPtr left = equality();
         while (peek().type == TokenType::AND_AND) {
             Token op = advance();
@@ -332,11 +338,12 @@ struct Parser {
         return left;
     }
 
-    ExprPtr logic_or() {
-        ExprPtr left = logic_and();
+    // logicOr -> logicAnd ( OR_OR logicAnd )*
+    ExprPtr logicOr() {
+        ExprPtr left = logicAnd();
         while (peek().type == TokenType::OR_OR) {
             Token op = advance();
-            ExprPtr right = logic_and();
+            ExprPtr right = logicAnd();
             left = std::make_unique<BinaryExpr>(std::move(left), op, std::move(right));
         }
         

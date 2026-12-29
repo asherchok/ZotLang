@@ -60,13 +60,13 @@ struct PrintStmt: Stmt {
 
 // { decls() }
 struct BlockStmt: Stmt {
-    std::vector<StmtPtr> stmt;
+    std::vector<StmtPtr> stmts;
 
-    BlockStmt(std::vector<StmtPtr> v) : stmt(std::move(v)) {}
+    BlockStmt(std::vector<StmtPtr> v) : stmts(std::move(v)) {}
 
     std::string toString() const override {
         std::string result = "(block";
-        for (const StmtPtr& value: stmt) {
+        for (const StmtPtr& value: stmts) {
             result += " " + value->toString();
         }
         return result += ")";
@@ -92,25 +92,25 @@ struct IfStmt: Stmt {
 // while x < 5 { ... }
 struct WhileStmt: Stmt {
     ExprPtr condition;
-    StmtPtr thenBranch;
+    StmtPtr body;
 
     WhileStmt(ExprPtr c, StmtPtr t) : 
-        condition(std::move(c)), thenBranch(std::move(t)) {}
+        condition(std::move(c)), body(std::move(t)) {}
 
     std::string toString() const override {
-        return "(while " + condition->toString() + " " + thenBranch->toString() + ")";
+        return "(while " + condition->toString() + " " + body->toString() + ")";
     }
 };
 
 // x = 5
-struct AssignmentStmt: Stmt {
-    Token identifier;
-    ExprPtr expr;
-    AssignmentStmt(Token id, ExprPtr e) :
-        identifier(id), expr(std::move(e)) {}
+struct AssignStmt: Stmt {
+    Token name;
+    ExprPtr value;
+    AssignStmt(Token id, ExprPtr e) :
+        name(id), value(std::move(e)) {}
     
     std::string toString() const override {
-        return "(= " + identifier.lexeme + " " + expr->toString() + ")";
+        return "(= " + name.lexeme + " " + value->toString() + ")";
     }
 };
 

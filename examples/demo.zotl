@@ -1,0 +1,14 @@
+// clang++ @compile_flags.txt -Wall src/main.cpp -o zotlang && ./zotlang demo.zotl
+func add(a: Int, b: Int) -> Int {
+    return a + b
+}
+
+var x = 0
+while x < 5 {
+    x = add(x, 1)
+    if x == 3 {
+        print("three!")
+    } else {
+        print(x)
+    }
+}

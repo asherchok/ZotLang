@@ -7,6 +7,8 @@
 
 #include "scanner.h"
 #include "token.h"
+#include "parser.h"
+#include "tree_printer.h"
 
 struct Compiler {
 public:
@@ -40,9 +42,17 @@ public:
 private:
     bool run(const std::string& source) {
         Scanner scanner;
-        auto tokens = scanner.scan(source); // Temporarily return tokens
-        for (const Token& token: tokens) std::cout << token.toString() << "\n";
+        Parser parser;
+        parser.tokens = scanner.scan(source);
+        if (scanner.hadError) return false;   // don't parse broken tokens
 
-        return !scanner.hadError;
+        try {
+            TreePrinter printer;
+            for (const StmtPtr& stmt : parser.parse()) printer.print(stmt->toString());
+        } catch (const std::runtime_error& e) {
+            std::cerr << e.what() << "\n";
+            return false;
+        }
+        return true;
     }
 };
