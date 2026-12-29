@@ -253,6 +253,15 @@ public:
             {"x = 5", {"cannot find 'x' in scope"}},
             {"let x = 1\nx = 2", {"cannot assign to value: 'x' is a 'let' constant"}},
             {"var x = 1\nx = \"hi\"", {"cannot assign value of type 'String' to type 'Int'"}},
+
+            // unary
+            {"let x = -5", {}},
+            {"let x = !true", {}},
+            {"let x = -true", {"unary operator '-' cannot be applied to an operand of type 'Bool'"}},
+            {"let x = !5", {"cannot convert value of type 'Int' to expected argument type 'Bool'"}},
+            {"if !true { }", {}},
+            {"if -5 { }", {"cannot convert value of type 'Int' to expected condition type 'Bool'"}},
+            {"let x = -\"hi\"", {"unary operator '-' cannot be applied to an operand of type 'String'"}},
         };
         compareAll(__func__, tests, [&](const std::string& code) { return semaErrors(code); });
     }

@@ -64,6 +64,18 @@ struct UnaryExpr : Expr {
     std::string toString() const override {
         return "(" + op.lexeme + " " + right->toString() + ")";
     }
+
+    Type check(Sema& sema) const override {
+        Type valueType = right->check(sema);
+
+        if (op.type == TokenType::MINUS && valueType != Type::Int)
+            throw std::runtime_error("unary operator '-' cannot be applied to an operand of type '" + typeName(valueType) + "'");
+        
+        if (op.type == TokenType::BANG && valueType != Type::Bool)
+            throw std::runtime_error("cannot convert value of type '" + typeName(valueType) + "' to expected argument type 'Bool'");
+        
+        return valueType;
+    }
 };
 
 // x
