@@ -4,6 +4,7 @@
 #include "token.h"
 #include <stdexcept>
 #include "sema.h"
+#include "codegen.h"
 
 struct Expr {
     // lets child types be deleted properly
@@ -11,6 +12,10 @@ struct Expr {
     virtual std::string toString() const = 0;
     // Check this expression and give back its type. Throws if something's wrong
     virtual Type check(Sema& sema) const = 0;
+    // Write this expression's IR and give back a handle to its result
+    virtual llvm::Value* codegen(CodeGen& gen) const {
+        throw std::runtime_error("codegen not supported yet: " + toString());
+    }
 };
 
 using ExprPtr = std::unique_ptr<Expr>;
@@ -37,6 +42,13 @@ struct LiteralExpr : Expr {
         if (std::holds_alternative<bool>(value)) return Type::Bool;
         if (std::holds_alternative<std::string>(value)) return Type::String;
         throw std::runtime_error("nil is not supported yet");
+    }
+
+    llvm::Value* codegen(CodeGen& gen) const override {
+        if (std::holds_alternative<int>(value)) return gen.builder.getInt32(std::get<int>(value));
+        if (std::holds_alternative<bool>(value)) return gen.builder.getInt1(std::get<bool>(value));
+        if (std::holds_alternative<std::string>(value)) return gen.builder.CreateGlobalString(std::get<std::string>(value));
+        throw std::runtime_error("not supported yet");
     }
 };
 
@@ -113,6 +125,33 @@ struct BinaryExpr : Expr {
         if (!ok)
             throw std::runtime_error("binary operator '" + op.lexeme + "' cannot be applied to two '" + typeName(type) + "' operands");
         return result;
+    }
+
+    llvm::Value* codegen(CodeGen& gen) const override {
+        llvm::Value *val, *l = left->codegen(gen), *r = right->codegen(gen);
+        // Don't handle string for now
+        if (l->getType()->isPointerTy()) throw std::runtime_error("not supported yet");
+
+        switch (op.type) {
+            // https://llvm.org/docs/LangRef.html#icmp-instruction
+            case TokenType::PLUS:           val = gen.builder.CreateAdd(l, r);              break;
+            case TokenType::MINUS:          val = gen.builder.CreateSub(l, r);              break;
+            case TokenType::STAR:           val = gen.builder.CreateMul(l, r);              break;
+            case TokenType::SLASH:          val = gen.builder.CreateSDiv(l, r);             break;
+            case TokenType::LESS:           val = gen.builder.CreateICmpSLT(l, r);          break;
+            case TokenType::LESS_EQUAL:     val = gen.builder.CreateICmpSLE(l, r);          break;
+            case TokenType::GREATER:        val = gen.builder.CreateICmpSGT(l, r);          break;
+            case TokenType::GREATER_EQUAL:  val = gen.builder.CreateICmpSGE(l, r);          break;
+            case TokenType::EQUAL_EQUAL:    val = gen.builder.CreateICmpEQ(l, r);           break;
+            case TokenType::BANG_EQUAL:     val = gen.builder.CreateICmpNE(l, r);           break;
+            //case TokenType::AND_AND:
+            //case TokenType::OR_OR:
+                
+            default:
+                throw std::runtime_error("not supported yet");
+        
+        }
+        return val;
     }
 };
 

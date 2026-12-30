@@ -1,5 +1,6 @@
 #include "compiler.h"
 #include "parser.h"
+#include "codegen.h"
 
 struct ZotTest {
     Compiler compiler;
@@ -22,6 +23,9 @@ public:
         testParserStmt();
 
         testSema();
+
+        testCodeGen();
+
         return;
     }
 
@@ -334,6 +338,43 @@ public:
         compareAll(__func__, tests, [&](const std::string& code) { return semaErrors(code); });
     }
 
+    void testCodeGen() {
+        std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
+            // Literals
+            {"3", {"i32 3"}},
+            {"0", {"i32 0"}},
+            {"true", {"i1 true"}},
+            {"false", {"i1 false"}},
+            {"\"hi\"", {"ptr @0"}},    // the text's address
+
+            // Maths
+            {"1 + 2", {"i32 3"}},
+            {"5 - 7", {"i32 -2"}},
+            {"2 * 3", {"i32 6"}},
+            {"7 / 2", {"i32 3"}},
+            {"1 + 2 * 3", {"i32 7"}},
+            {"10 - 2 - 3", {"i32 5"}},
+
+            // Comparing
+            {"1 < 2", {"i1 true"}},
+            {"2 <= 2", {"i1 true"}},
+            {"1 > 2", {"i1 false"}},
+            {"2 >= 3", {"i1 false"}},
+            {"1 == 1", {"i1 true"}},
+            {"1 != 1", {"i1 false"}},
+            {"true == false", {"i1 false"}},
+
+            // Not supported
+            {"nil", {"not supported yet"}},
+            {"true && false", {"not supported yet"}},
+            {"true || false", {"not supported yet"}},
+            {"\"a\" + \"b\"", {"not supported yet"}},
+            {"\"a\" == \"a\"", {"not supported yet"}},
+        };
+
+        compareAll(__func__, tests, [&](const std::string& code) { return exprToIR(code); });
+    }
+
 private:
     std::vector<std::string> scanLexemes(const std::string& code) {
         Scanner scanner;
@@ -377,6 +418,24 @@ private:
             std::vector<StmtPtr> stmts = parser.parse();
             checkAll(stmts, sema);
             return {};
+        } catch (const std::runtime_error& e) {
+            return {e.what()};
+        }
+    }
+
+    std::vector<std::string> exprToIR(const std::string& code) {
+        lastError = "";
+        Scanner scanner;
+        Parser parser;
+        CodeGen gen;
+        gen.begin();
+        parser.tokens = scanner.scan(code);
+        try {
+            llvm::Value* value = parser.expr()->codegen(gen);
+            std::string text;
+            llvm::raw_string_ostream out(text);
+            value->printAsOperand(out);
+            return {text};
         } catch (const std::runtime_error& e) {
             return {e.what()};
         }
