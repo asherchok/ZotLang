@@ -239,6 +239,16 @@ struct FuncStmt : Stmt {
     void check(Sema& sema) const override {
         Type currentReturnType = (returnType == std::nullopt) ? Type::Void : typeFromName(returnType->lexeme);
         
+        // Need to ensure no two methods having same name
+        Symbol symbol{Type::Func, true}; // for CallExpr
+        for (const auto& param: params) {
+            symbol.params.push_back(typeFromName(param.type.lexeme));
+            symbol.returnType = currentReturnType;
+        }
+
+        if (!sema.declare(name.lexeme, symbol))
+            throw std::runtime_error("invalid redeclaration of '" + name.lexeme + "'");
+
         // Do
         std::optional<Type> oldReturnType = sema.returnType;
         sema.returnType = currentReturnType;

@@ -293,6 +293,12 @@ public:
             {"func f(a: Int) {\n a = 5\n}", {"cannot assign to value: 'a' is a 'let' constant"}},
             {"func f(a: Int) { }\nprint(a)", {"cannot find 'a' in scope"}},
             {"func f() { }\nreturn", {"return invalid outside of a func"}},
+
+            // function names
+            {"func f() { }\nfunc f() { }", {"invalid redeclaration of 'f'"}},
+            {"let f = 1\nfunc f() { }", {"invalid redeclaration of 'f'"}},
+            {"func f(f: Int) { }", {}},
+            {"func f() { }\nif f { }", {"cannot convert value of type 'Function' to expected condition type 'Bool'"}},
         };
         compareAll(__func__, tests, [&](const std::string& code) { return semaErrors(code); });
     }

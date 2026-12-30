@@ -6,7 +6,7 @@
 #include <optional>
 #include <stdexcept>
 
-enum class Type { Int, Bool, String, Void };
+enum class Type { Int, Bool, String, Void, Func };
 
 inline std::string typeName(Type type) {
     switch (type) {
@@ -14,6 +14,7 @@ inline std::string typeName(Type type) {
         case Type::Bool:   return "Bool";
         case Type::String: return "String";
         case Type::Void:   return "Void";
+        case Type::Func:   return "Function";
     }
     return "?";
 }
