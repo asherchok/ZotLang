@@ -2,3 +2,4 @@
 -Isrc
 -Itests
 -Ithird_party/utfcpp
+-isystem/opt/homebrew/opt/llvm/include

@@ -1,0 +1,35 @@
+#pragma once
+#include <string>
+#include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/LLVMContext.h>
+#include <llvm/IR/Module.h>
+#include <llvm/Support/raw_ostream.h>
+
+// Everything the nodes share while writing IR
+struct CodeGen {
+    // LLVM's own storage. The other two need it
+    llvm::LLVMContext context;
+    // The program written so far
+    llvm::Module module{"zotlang", context};
+    // Writes one IR line at a time
+    llvm::IRBuilder<> builder{context};
+
+    // Start main(), where top-level code goes
+    void begin() {
+        auto* type = llvm::FunctionType::get(builder.getInt32Ty(), false);
+        auto* main = llvm::Function::Create(type, llvm::Function::ExternalLinkage, "main", module);
+        builder.SetInsertPoint(llvm::BasicBlock::Create(context, "entry", main));
+    }
+
+    // Finish main() with return 0
+    void end() {
+        builder.CreateRet(builder.getInt32(0));
+    }
+
+    // Write the IR to a file
+    void save(const std::string& path) {
+        std::error_code error;
+        llvm::raw_fd_ostream file(path, error);
+        module.print(file, nullptr);
+    }
+};

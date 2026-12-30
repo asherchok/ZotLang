@@ -9,6 +9,7 @@
 #include "token.h"
 #include "parser.h"
 #include "tree_printer.h"
+#include "codegen.h"
 
 struct Compiler {
 public:
@@ -41,30 +42,42 @@ public:
 
 private:
     bool run(const std::string& source) {
+        // Scan
         Scanner scanner;
         Parser parser;
         parser.tokens = scanner.scan(source);
         if (scanner.hadError) return false;   // don't parse broken tokens
 
+        // Parse
+        std::vector<StmtPtr> stmts;
         try {
-            TreePrinter printer;
-            Sema sema;
-            std::vector<StmtPtr> stmts = parser.parse();
-            try {
-                checkAll(stmts, sema);
-            } catch (const std::runtime_error& e) {
-                std::cerr << "[Line " << sema.line << "] " << e.what() << "\n";
-                return false;
-            }
-
-            // For visuals
-            for (const StmtPtr& stmt : stmts) {
-                printer.print(stmt->toString());
-            }
+            stmts = parser.parse();
         } catch (const std::runtime_error& e) {
             std::cerr << e.what() << "\n";
             return false;
         }
+
+        // Check
+        Sema sema;
+        try {
+            checkAll(stmts, sema);
+        } catch (const std::runtime_error& e) {
+            std::cerr << "[Line " << sema.line << "] " << e.what() << "\n";
+            return false;
+        }
+
+        // Draw the tree
+        TreePrinter printer;
+        for (const StmtPtr& stmt : stmts) {
+            printer.print(stmt->toString());
+        }
+
+        // Write the IR
+        CodeGen gen;
+        gen.begin();
+        gen.end();
+        gen.save("out.ll");
+
         return true;
     }
 };

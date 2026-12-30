@@ -30,6 +30,8 @@ go.work.sum
 
 # Editor/IDE
 # .idea/
-# .vscode/
+.vscode/
 .DS_Store
 zotlang
+out
+out.ll
