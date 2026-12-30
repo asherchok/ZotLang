@@ -243,8 +243,9 @@ struct FuncStmt : Stmt {
         Symbol symbol{Type::Func, true}; // for CallExpr
         for (const auto& param: params) {
             symbol.params.push_back(typeFromName(param.type.lexeme));
-            symbol.returnType = currentReturnType;
         }
+
+        symbol.returnType = currentReturnType;
 
         if (!sema.declare(name.lexeme, symbol))
             throw std::runtime_error("invalid redeclaration of '" + name.lexeme + "'");
