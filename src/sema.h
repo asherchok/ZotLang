@@ -30,6 +30,10 @@ inline Type typeFromName(const std::string& name) {
 struct Symbol {
     Type type;
     bool isLet;
+
+    // Some Symbols are functions, so it needs to know params & return type
+    std::vector<Type> params = {}; // Let's just store their types
+    Type returnType = Type::Void; // no ->, meaning Void
 };
 
 struct Sema {
