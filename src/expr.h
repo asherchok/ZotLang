@@ -52,6 +52,69 @@ struct BinaryExpr : Expr {
     std::string toString() const override {
         return "(" + op.lexeme + " " + left->toString() + " " + right->toString() + ")";
     }
+
+    Type check(Sema& sema) const override {
+        Type leftValueType = left->check(sema);
+        Type rightValueType = right->check(sema);
+
+        // Scenarios that binaryExpr could go wrong
+        // 1. If they are not the same type, throw
+        if (leftValueType != rightValueType)
+            throw std::runtime_error("binary operator '" + op.lexeme + "' cannot be applied to operands of type '" + typeName(leftValueType) + "' and '" + typeName(rightValueType) + "'");
+
+        // Both sides are the same type from here on
+        Type type = leftValueType;
+        bool isInt    = type == Type::Int;
+        bool isString = type == Type::String;
+        bool isBool   = type == Type::Bool;
+
+        bool ok = false;
+        Type result = Type::Bool;    // most ops give back a Bool
+
+        switch (op.type) {
+            // 2. Op is +, but type is not Int or String
+            case TokenType::PLUS:
+                ok = isInt || isString;
+                result = type;
+                break;
+
+            // 3. Op is - or * or /, but type is not Int
+            case TokenType::MINUS:
+            case TokenType::STAR:
+            case TokenType::SLASH:
+                ok = isInt;
+                result = type;
+                break;
+
+            // 4. Op is comparable, but type is not Int or String
+            // Swift does lexicographical comparisons
+            case TokenType::LESS:
+            case TokenType::LESS_EQUAL:
+            case TokenType::GREATER:
+            case TokenType::GREATER_EQUAL:
+                ok = isInt || isString;
+                break;
+
+            // 5. Op is equatable, but type is not Int, String or Bool
+            case TokenType::EQUAL_EQUAL:
+            case TokenType::BANG_EQUAL:
+                ok = isInt || isString || isBool;
+                break;
+
+            // 6. Op is logical, but type is not Bool
+            case TokenType::AND_AND:
+            case TokenType::OR_OR:
+                ok = isBool;
+                break;
+
+            default:
+                throw std::runtime_error("unknown binary operator '" + op.lexeme + "'");
+        }
+
+        if (!ok)
+            throw std::runtime_error("binary operator '" + op.lexeme + "' cannot be applied to two '" + typeName(type) + "' operands");
+        return result;
+    }
 };
 
 // -3

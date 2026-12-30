@@ -262,6 +262,21 @@ public:
             {"if !true { }", {}},
             {"if -5 { }", {"cannot convert value of type 'Int' to expected condition type 'Bool'"}},
             {"let x = -\"hi\"", {"unary operator '-' cannot be applied to an operand of type 'String'"}},
+
+            // binary
+            {"let x = 1 + 2 * 3", {}},
+            {"let x = \"a\" + \"b\"", {}},
+            {"let x = \"a\" - \"b\"", {"binary operator '-' cannot be applied to two 'String' operands"}},
+            {"let x = 1 + \"hi\"", {"binary operator '+' cannot be applied to operands of type 'Int' and 'String'"}},
+            {"if 1 < 2 { }", {}},
+            {"if 1 + 2 { }", {"cannot convert value of type 'Int' to expected condition type 'Bool'"}},
+            {"let x = true < false", {"binary operator '<' cannot be applied to two 'Bool' operands"}},
+            {"if true == false { }", {}},
+            {"if 1 < 2 && 3 < 4 { }", {}},
+            {"let x = 1 && 1", {"binary operator '&&' cannot be applied to two 'Int' operands"}},
+            {"let x = \"a\" + \"b\"\nlet y = x - 1", {"binary operator '-' cannot be applied to operands of type 'String' and 'Int'"}},
+            {"if \"a\" < \"b\" { }", {}},
+            {"if true != false { }", {}},
         };
         compareAll(__func__, tests, [&](const std::string& code) { return semaErrors(code); });
     }
