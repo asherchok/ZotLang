@@ -3,6 +3,7 @@
 #include <unordered_map>
 #include <ranges>
 #include <vector>
+#include <optional>
 
 enum class Type { Int, Bool, String, Void };
 
@@ -23,6 +24,7 @@ struct Symbol {
 
 struct Sema {
     std::vector<std::unordered_map<std::string, Symbol>> scopes = {{}};
+    std::optional<Type> returnType;   // empty = not inside a function
 
     void openScope() {
         scopes.push_back(std::unordered_map<std::string, Symbol>());

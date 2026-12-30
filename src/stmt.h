@@ -190,6 +190,28 @@ struct ReturnStmt: Stmt {
         if (value) result += " " + value->toString();
         return result + ")";
     }
+
+    void check(Sema& sema) const override {
+        if (!sema.returnType.has_value())
+            throw std::runtime_error("return invalid outside of a func");
+        
+        Type valueType = Type::Void;
+        if (value) valueType = value->check(sema);
+
+        if (valueType == sema.returnType) return;
+
+        // Already mismatch. Possible errors are...
+        bool ReturnValueIsVoid = valueType == Type::Void;
+        bool functionIsVoid = sema.returnType == Type::Void;
+
+        if (!ReturnValueIsVoid && functionIsVoid) {
+            throw std::runtime_error("unexpected non-void return value in void function");
+        } else if (ReturnValueIsVoid && !functionIsVoid) {
+            throw std::runtime_error("non-void function should return a value");
+        } else {
+            throw std::runtime_error("cannot convert return expression of type '" + typeName(valueType) + "' to return type '" + typeName(*sema.returnType) + "'");
+        }
+    }
 };
 
 // func add(a: Int, b: Int) -> Int { ... }
@@ -212,5 +234,22 @@ struct FuncStmt : Stmt {
         result += ")";
         if (returnType) result += " -> " + returnType->lexeme;
         return result + " " + body->toString() + ")";
+    }
+
+    void check(Sema& sema) const override {
+        const Symbol* symbol = sema.lookup(name.lexeme);
+
+        // If name DNE in symbol table, throw
+        if (symbol == nullptr)
+            throw("cannot find '" + name.lexeme + "' in scope");
+        
+        // Each parameter must match its type, else throw
+        for (size_t i = 0; i < params.size(); i++) {
+            
+        }
+        
+        body->check(sema);
+
+        // Return type mismatch
     }
 };

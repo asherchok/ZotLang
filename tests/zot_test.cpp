@@ -277,6 +277,10 @@ public:
             {"let x = \"a\" + \"b\"\nlet y = x - 1", {"binary operator '-' cannot be applied to operands of type 'String' and 'Int'"}},
             {"if \"a\" < \"b\" { }", {}},
             {"if true != false { }", {}},
+
+            // return
+            {"return 7", {"return invalid outside of a func"}},
+            {"return", {"return invalid outside of a func"}},
         };
         compareAll(__func__, tests, [&](const std::string& code) { return semaErrors(code); });
     }
