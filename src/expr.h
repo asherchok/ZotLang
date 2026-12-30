@@ -177,6 +177,19 @@ struct UnaryExpr : Expr {
         
         return valueType;
     }
+
+    llvm::Value* codegen(CodeGen& gen) const override {
+        llvm::Value *val, *r = right->codegen(gen);
+
+        switch (op.type) {
+            case TokenType::MINUS:          val = gen.builder.CreateNeg(r);                 break;
+            case TokenType::BANG:           val = gen.builder.CreateNot(r);                 break;
+            default:
+                throw std::runtime_error("not supported yet");
+        }
+
+        return val;
+    }
 };
 
 // x

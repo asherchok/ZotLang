@@ -364,6 +364,13 @@ public:
             {"1 != 1", {"i1 false"}},
             {"true == false", {"i1 false"}},
 
+            // Unary
+            {"-5", {"i32 -5"}},
+            {"-(1 + 2)", {"i32 -3"}},
+            {"-7 / 2", {"i32 -3"}},
+            {"!true", {"i1 false"}},
+            {"!(1 < 2)", {"i1 false"}},
+
             // Not supported
             {"nil", {"not supported yet"}},
             {"true && false", {"not supported yet"}},
