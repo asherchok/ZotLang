@@ -294,6 +294,13 @@ public:
             {"func f(a: Int) { }\nprint(a)", {"cannot find 'a' in scope"}},
             {"func f() { }\nreturn", {"return invalid outside of a func"}},
 
+            // missing return
+            {"func f() -> Int { }", {"missing return in function expected to return 'Int'"}},
+            {"func f(b: Bool) -> Int {\n if b {\n return 1\n }\n}", {"missing return in function expected to return 'Int'"}},
+            {"func f(b: Bool) -> Int {\n if b {\n return 1\n } else {\n return 2\n }\n}", {}},
+            {"func f(b: Bool) -> Int {\n if b {\n return 1\n }\n return 2\n}", {}},
+            {"func f() { }", {}},
+
             // function names
             {"func f() { }\nfunc f() { }", {"invalid redeclaration of 'f'"}},
             {"let f = 1\nfunc f() { }", {"invalid redeclaration of 'f'"}},

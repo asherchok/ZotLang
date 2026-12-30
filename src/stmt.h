@@ -14,6 +14,7 @@ struct Stmt {
     virtual std::string toString() const = 0;
     virtual void check(Sema& sema) const = 0;
     virtual void declare(Sema& sema) const {}    // only functions need this
+    virtual bool alwaysReturns() const { return false; }
 };
 
 using StmtPtr = std::unique_ptr<Stmt>;
@@ -110,6 +111,14 @@ struct BlockStmt: Stmt {
         checkAll(stmts, sema);
         sema.closeScope();
     }
+
+    bool alwaysReturns() const override {
+        for (const StmtPtr& stmt: stmts) {
+            if (stmt->alwaysReturns()) return true;
+        }
+
+        return false; 
+    }
 };
 
 // if x < 5 { ... }
@@ -134,6 +143,13 @@ struct IfStmt: Stmt {
         
         thenBranch->check(sema);
         if (elseBranch) elseBranch->check(sema);
+    }
+    
+    bool alwaysReturns() const override {
+        bool t = thenBranch->alwaysReturns();
+        bool e = (elseBranch) ? elseBranch->alwaysReturns() : false;
+
+        return e && t;
     }
 };
 
@@ -219,6 +235,8 @@ struct ReturnStmt: Stmt {
             throw std::runtime_error("cannot convert return expression of type '" + typeName(valueType) + "' to return type '" + typeName(*sema.returnType) + "'");
         }
     }
+
+    bool alwaysReturns() const override { return true; }
 };
 
 // func add(a: Int, b: Int) -> Int { ... }
@@ -265,6 +283,10 @@ struct FuncStmt : Stmt {
 
         // Undo
         sema.returnType = oldReturnType;
+
+        // If I promised a return value ->, but I didn't return something, then throw
+        if (currentReturnType != Type::Void && !body->alwaysReturns())
+            throw std::runtime_error("missing return in function expected to return '" + typeName(currentReturnType) + "'");
     }
 
     void declare(Sema& sema) const override {    
