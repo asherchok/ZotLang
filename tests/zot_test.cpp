@@ -281,6 +281,18 @@ public:
             // return
             {"return 7", {"return invalid outside of a func"}},
             {"return", {"return invalid outside of a func"}},
+
+            // functions
+            {"func add(a: Int, b: Int) -> Int {\n return a + b\n}", {}},
+            {"func f() {\n return\n}", {}},
+            {"func f() -> Int {\n return\n}", {"non-void function should return a value"}},
+            {"func f() {\n return 5\n}", {"unexpected non-void return value in void function"}},
+            {"func f() -> Int {\n return \"hi\"\n}", {"cannot convert return expression of type 'String' to return type 'Int'"}},
+            {"func f(a: Banana) { }", {"cannot find type 'Banana' in scope"}},
+            {"func f(a: Int, a: Int) { }", {"invalid redeclaration of 'a'"}},
+            {"func f(a: Int) {\n a = 5\n}", {"cannot assign to value: 'a' is a 'let' constant"}},
+            {"func f(a: Int) { }\nprint(a)", {"cannot find 'a' in scope"}},
+            {"func f() { }\nreturn", {"return invalid outside of a func"}},
         };
         compareAll(__func__, tests, [&](const std::string& code) { return semaErrors(code); });
     }

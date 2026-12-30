@@ -237,19 +237,26 @@ struct FuncStmt : Stmt {
     }
 
     void check(Sema& sema) const override {
-        const Symbol* symbol = sema.lookup(name.lexeme);
-
-        // If name DNE in symbol table, throw
-        if (symbol == nullptr)
-            throw("cannot find '" + name.lexeme + "' in scope");
+        Type currentReturnType = (returnType == std::nullopt) ? Type::Void : typeFromName(returnType->lexeme);
         
-        // Each parameter must match its type, else throw
-        for (size_t i = 0; i < params.size(); i++) {
-            
+        // Do
+        std::optional<Type> oldReturnType = sema.returnType;
+        sema.returnType = currentReturnType;
+
+        sema.openScope();
+        for (const auto& param: params) {
+            // Declare everything in params as a let
+            bool validDeclaration = sema.declare(param.name.lexeme, Symbol{typeFromName(param.type.lexeme), true});
+            // What if we have foo(a: Int, a: Int)? Then throw
+            if (!validDeclaration) {
+                throw std::runtime_error("invalid redeclaration of '" + param.name.lexeme + "'");
+            }
         }
-        
-        body->check(sema);
 
-        // Return type mismatch
+        body->check(sema);
+        sema.closeScope();
+
+        // Undo
+        sema.returnType = oldReturnType;
     }
 };

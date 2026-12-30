@@ -4,6 +4,7 @@
 #include <ranges>
 #include <vector>
 #include <optional>
+#include <stdexcept>
 
 enum class Type { Int, Bool, String, Void };
 
@@ -15,6 +16,15 @@ inline std::string typeName(Type type) {
         case Type::Void:   return "Void";
     }
     return "?";
+}
+
+inline Type typeFromName(const std::string& name) {
+    if (name == "Int") return Type::Int;
+    if (name == "Bool") return Type::Bool;
+    if (name == "String") return Type::String;
+    if (name == "Void") return Type::Void;
+
+    throw std::runtime_error("cannot find type '" + name + "' in scope");
 }
 
 struct Symbol {
