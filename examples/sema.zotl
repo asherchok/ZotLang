@@ -1,0 +1,6 @@
+// clang++ @compile_flags.txt -Wall src/main.cpp -o zotlang && ./zotlang examples/sema.zotl
+let pi: Banana = "three"
+pi = pi + true
+true(13)
+while 5 { }
+return 7
