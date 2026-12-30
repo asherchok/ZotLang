@@ -9,9 +9,7 @@ struct Expr {
     // lets child types be deleted properly
     virtual ~Expr() = default;
     virtual std::string toString() const = 0;
-    virtual Type check(Sema& sema) const {
-        throw std::runtime_error("check() not written yet: " + toString());
-    }
+    virtual Type check(Sema& sema) const = 0;
 };
 
 using ExprPtr = std::unique_ptr<Expr>;
@@ -173,5 +171,33 @@ struct CallExpr : Expr {
             result += " " + arg->toString();
         }
         return result += ")";
+    }
+
+    Type check(Sema& sema) const override {
+        // Is it even a function?
+        Type calleeType = callee->check(sema);
+        if (calleeType != Type::Func)
+            throw std::runtime_error("cannot call value of non-function type '" + typeName(calleeType) + "'");
+        
+        // Get its note
+        auto* variable = dynamic_cast<VariableExpr*>(callee.get());
+        if (!variable) throw std::runtime_error("can only call a function by its name");
+        const Symbol* symbol = sema.lookup(variable->name.lexeme);
+
+        // Is it right number of arguments?
+        size_t paramSize = symbol->params.size(), argsSize = args.size();
+        if (paramSize > argsSize)
+            throw std::runtime_error("missing argument for parameter #" + std::to_string(argsSize + 1) + " in call");
+        if (paramSize < argsSize)
+            throw std::runtime_error("extra argument in call");
+        
+        // Does each of the caller args have right type?
+        for (size_t i = 0; i < args.size(); i++) {
+            Type expected = symbol->params[i], actual = args[i]->check(sema);
+            if (expected != actual)
+                throw std::runtime_error("cannot convert value of type '" + typeName(actual) + "' to expected argument type '" + typeName(expected) + "'");
+        }
+
+        return symbol->returnType;
     }
 };

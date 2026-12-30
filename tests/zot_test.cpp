@@ -299,6 +299,23 @@ public:
             {"let f = 1\nfunc f() { }", {"invalid redeclaration of 'f'"}},
             {"func f(f: Int) { }", {}},
             {"func f() { }\nif f { }", {"cannot convert value of type 'Function' to expected condition type 'Bool'"}},
+
+            // calls
+            {"nope(1)", {"cannot find 'nope' in scope"}},
+            {"let t = 5\nt(1)", {"cannot call value of non-function type 'Int'"}},
+            {"func f() -> Int {\n return 1\n}\nlet x = f() + 1", {}},
+            {"func add(a: Int, b: Int) -> Int {\n return a + b\n}\nadd(1)", {"missing argument for parameter #2 in call"}},
+            {"func add(a: Int, b: Int) -> Int {\n return a + b\n}\nadd(1, 2, 3)", {"extra argument in call"}},
+            {"func add(a: Int, b: Int) -> Int {\n return a + b\n}\nadd(1, \"hi\")", {"cannot convert value of type 'String' to expected argument type 'Int'"}},
+            {"func add(a: Int, b: Int) -> Int {\n return a + b\n}\nlet x = add(add(1, 2), 3)", {}},
+            {"func countdown(n: Int) {\n countdown(n - 1)\n}", {}},
+
+            // written types
+            {"let x: Int = 3", {}},
+            {"let x: Int = \"hi\"", {"cannot convert value of type 'String' to specified type 'Int'"}},
+            {"let x: Banana = 3", {"cannot find type 'Banana' in scope"}},
+            {"var x: Int\nx = 5", {}},
+            {"var x: Int\nx = \"hi\"", {"cannot assign value of type 'String' to type 'Int'"}},
         };
         compareAll(__func__, tests, [&](const std::string& code) { return semaErrors(code); });
     }

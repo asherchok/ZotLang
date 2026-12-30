@@ -12,9 +12,7 @@
 struct Stmt {
     virtual ~Stmt() = default;
     virtual std::string toString() const = 0;
-    virtual void check(Sema& sema) const {
-        throw std::runtime_error("check() not written yet: " + toString());
-    }
+    virtual void check(Sema& sema) const = 0;
 };
 
 using StmtPtr = std::unique_ptr<Stmt>;
@@ -37,11 +35,18 @@ struct VarStmt : Stmt {
     }
 
     void check(Sema& sema) const override {
-        if (!value) throw std::runtime_error("a variable without a value is not supported yet");
-        Type valueType = value->check(sema);
-        if (!sema.declare(name.lexeme, Symbol{valueType, keyword.type == TokenType::LET}))
+        Type valueType, writtenType;
+        if (value) valueType = value->check(sema);
+        if (type) writtenType = typeFromName(type->lexeme);
+
+        // If there's an explicit type def, but valueType disagrees, throw
+        if (value && type && writtenType != valueType)
+            throw std::runtime_error("cannot convert value of type '" + typeName(valueType) + "' to specified type '" + typeName(writtenType) + "'");
+        
+        Type declareType = (type) ? writtenType : valueType;
+        if (!sema.declare(name.lexeme, Symbol{declareType, keyword.type == TokenType::LET}))
             throw std::runtime_error("invalid redeclaration of '" + name.lexeme + "'");
-    }
+        }
 };
 
 // x + 1
