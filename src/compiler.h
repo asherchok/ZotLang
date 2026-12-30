@@ -50,7 +50,12 @@ private:
             TreePrinter printer;
             Sema sema;
             std::vector<StmtPtr> stmts = parser.parse();
-            checkAll(stmts, sema);
+            try {
+                checkAll(stmts, sema);
+            } catch (const std::runtime_error& e) {
+                std::cerr << "[Line " << sema.line << "] " << e.what() << "\n";
+                return false;
+            }
 
             // For visuals
             for (const StmtPtr& stmt : stmts) {

@@ -10,6 +10,7 @@
 #include "sema.h"
 
 struct Stmt {
+    int line = 0;
     virtual ~Stmt() = default;
     virtual std::string toString() const = 0;
     virtual void check(Sema& sema) const = 0;
@@ -20,8 +21,16 @@ struct Stmt {
 using StmtPtr = std::unique_ptr<Stmt>;
 // Do it two pass so we can have legal "hi()\nfunc hi() { }"
 inline void checkAll(const std::vector<StmtPtr>& stmts, Sema& sema) {
-    for (const StmtPtr& stmt : stmts) stmt->declare(sema);   // pass 1
-    for (const StmtPtr& stmt : stmts) stmt->check(sema);     // pass 2
+    // First pass
+    for (const StmtPtr& stmt : stmts) {
+        sema.line = stmt->line;
+        stmt->declare(sema);
+    }
+    // Second pass
+    for (const StmtPtr& stmt : stmts) {
+        sema.line = stmt->line;
+        stmt->check(sema);
+    }
 }
 
 // let x = 3
@@ -137,6 +146,7 @@ struct IfStmt: Stmt {
     }
 
     void check(Sema& sema) const override {
+        sema.line = line;
         Type type = condition->check(sema);
         if (type != Type::Bool)
             throw std::runtime_error("cannot convert value of type '" + typeName(type) + "' to expected condition type 'Bool'");

@@ -39,7 +39,10 @@ struct Symbol {
 
 struct Sema {
     std::vector<std::unordered_map<std::string, Symbol>> scopes = {{}};
-    std::optional<Type> returnType;   // empty = not inside a function
+    // empty = not inside a function
+    std::optional<Type> returnType;
+    // For errors
+    int line = 0;
 
     void openScope() {
         scopes.push_back(std::unordered_map<std::string, Symbol>());

@@ -26,7 +26,9 @@ struct Parser {
         std::vector<StmtPtr> stmts;
         skipNewlines();
         while (peek().type != TokenType::END_OF_FILE && peek().type != TokenType::RIGHT_BRACE) {
+            int line = peek().line;
             stmts.push_back(decl());
+            stmts.back()->line = line;
             consume(TokenType::NEWLINE, "Expected end of line");
             skipNewlines();
         }
@@ -138,6 +140,7 @@ struct Parser {
 
     // ifStmt -> IF expr block ( NEWLINE* ELSE ( ifStmt | block ) )?
     StmtPtr ifStmt() {
+        int line = peek().line;
         advance(); // take 'if'
         ExprPtr condition = expr();
         StmtPtr thenBranch = block();
@@ -145,6 +148,7 @@ struct Parser {
 
         size_t saved = current; // temporarily remember where we at
         skipNewlines();
+
         if (match(TokenType::ELSE)) {
             if (peek().type == TokenType::IF) elseBranch = ifStmt();
             else elseBranch = block();
@@ -152,7 +156,10 @@ struct Parser {
             // ifStmt() shouldn't eat the newline that decls() needs
             current = saved; // no else, put newlines back
         }
-        return std::make_unique<IfStmt>(std::move(condition), std::move(thenBranch), std::move(elseBranch));   
+
+        auto ifStmtPtr = std::make_unique<IfStmt>(std::move(condition), std::move(thenBranch), std::move(elseBranch));
+        ifStmtPtr->line = line;
+        return ifStmtPtr;   
     }
 
     // printStmt -> PRINT LEFT_PAREN arguments? RIGHT_PAREN
