@@ -19,6 +19,7 @@ struct Parser {
     }
 
     /* ------- Declarations ------- */
+
     // decls -> NEWLINE* ( decl NEWLINE+ )*
     // skip blank lines... until we reach the end, 
     // read a statement, require a newline, and skip blank lines
@@ -108,6 +109,7 @@ struct Parser {
     }
 
     /* ------- Statements ------- */
+
     // stmt -> assignStmt | exprStmt | ifStmt | printStmt | returnStmt | whileStmt | block
     StmtPtr stmt() {
         switch (peek().type) {
@@ -204,6 +206,7 @@ struct Parser {
     }
 
     /* ------- Expressions ------- */
+
     // expr -> logicOr
     ExprPtr expr() { return logicOr(); }
 
@@ -338,6 +341,7 @@ struct Parser {
     }
 
     /* ------- Helpers ------- */
+
     Token peek() {
         return tokens[current];
     }

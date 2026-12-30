@@ -25,7 +25,8 @@ public:
         return;
     }
 
-// -- PARSER --
+    // ---- Scanner ----
+
     void testScannerASCII() {
         std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
             {"print(\"hello world!\")", {"print", "(", "\"hello world!\"", ")"}},

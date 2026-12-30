@@ -3,6 +3,8 @@
 
 // a: Int
 struct Parameter {
-    Token name;   // a
-    Token type;   // Int
+    // a
+    Token name;
+    // Int
+    Token type;
 };

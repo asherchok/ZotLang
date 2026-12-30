@@ -10,15 +10,21 @@
 #include "sema.h"
 
 struct Stmt {
+    // Line this statement starts on, for errors
     int line = 0;
     virtual ~Stmt() = default;
     virtual std::string toString() const = 0;
+    // Check this statement and everything inside it. Throws if something's wrong
     virtual void check(Sema& sema) const = 0;
-    virtual void declare(Sema& sema) const {}    // only functions need this
+    // Put this statement's name in the table before anything is checked.
+    // Only functions need this
+    virtual void declare(Sema& sema) const {}
+    // Does every path through this statement hit a return?
     virtual bool alwaysReturns() const { return false; }
 };
 
 using StmtPtr = std::unique_ptr<Stmt>;
+
 // Do it two pass so we can have legal "hi()\nfunc hi() { }"
 inline void checkAll(const std::vector<StmtPtr>& stmts, Sema& sema) {
     // First pass
@@ -35,10 +41,14 @@ inline void checkAll(const std::vector<StmtPtr>& stmts, Sema& sema) {
 
 // let x = 3
 struct VarStmt : Stmt {
-    Token keyword;   // let or var
-    Token name;      // x
-    ExprPtr value;   // 3
-    std::optional<Token> type;   // empty if not written (: Int after identifier)
+    // let or var
+    Token keyword;
+    // x
+    Token name;
+    // 3, or nullptr if there's no value
+    ExprPtr value;
+    // empty if not written (: Int after identifier)
+    std::optional<Token> type;
 
     VarStmt(Token k, Token n, ExprPtr v, std::optional<Token> t = std::nullopt)
         : keyword(k), name(n), value(std::move(v)), type(t) {}
@@ -134,7 +144,8 @@ struct BlockStmt: Stmt {
 struct IfStmt: Stmt {
     ExprPtr condition;
     StmtPtr thenBranch;
-    StmtPtr elseBranch;   // nullptr if there's no else
+    // nullptr if there's no else
+    StmtPtr elseBranch;
 
     IfStmt(ExprPtr c, StmtPtr t, StmtPtr e)
         : condition(std::move(c)), thenBranch(std::move(t)), elseBranch(std::move(e)) {}
@@ -251,10 +262,14 @@ struct ReturnStmt: Stmt {
 
 // func add(a: Int, b: Int) -> Int { ... }
 struct FuncStmt : Stmt {
-    Token name;                         // add
-    std::vector<Parameter> params;      // a: Int, b: Int
-    std::optional<Token> returnType;    // Int, or empty if there's no ->
-    StmtPtr body;                       // the block
+    // add
+    Token name;
+    // a: Int, b: Int
+    std::vector<Parameter> params;
+    // Int, or empty if there's no ->
+    std::optional<Token> returnType;
+    // the block
+    StmtPtr body;
     
     FuncStmt(Token n, std::vector<Parameter> p, 
         std::optional<Token> rt, StmtPtr b) :

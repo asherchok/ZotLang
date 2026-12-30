@@ -9,6 +9,7 @@ struct Expr {
     // lets child types be deleted properly
     virtual ~Expr() = default;
     virtual std::string toString() const = 0;
+    // Check this expression and give back its type. Throws if something's wrong
     virtual Type check(Sema& sema) const = 0;
 };
 
@@ -160,8 +161,10 @@ struct VariableExpr : Expr {
 
 // add(x, y)
 struct CallExpr : Expr {
-    ExprPtr callee;                 // add
-    std::vector<ExprPtr> args;      // x, y
+    // What's being called: add
+    ExprPtr callee;
+    // What it was given: x, y
+    std::vector<ExprPtr> args;
 
     CallExpr(ExprPtr c, std::vector<ExprPtr> v) : callee(std::move(c)), args(std::move(v)) {}
 

@@ -8,6 +8,7 @@
 
 enum class Type { Int, Bool, String, Void, Func };
 
+// Type -> its name in ZotLang, for errors: Type::Int -> "Int"
 inline std::string typeName(Type type) {
     switch (type) {
         case Type::Int:    return "Int";
@@ -19,6 +20,7 @@ inline std::string typeName(Type type) {
     return "?";
 }
 
+// The other way round: "Int" -> Type::Int. Throws if there's no such type
 inline Type typeFromName(const std::string& name) {
     if (name == "Int") return Type::Int;
     if (name == "Bool") return Type::Bool;
@@ -28,26 +30,35 @@ inline Type typeFromName(const std::string& name) {
     throw std::runtime_error("cannot find type '" + name + "' in scope");
 }
 
+// Everything Sema knows about one name
 struct Symbol {
+    // Func if it's a function
     Type type;
+    // let = true, var = false
     bool isLet;
 
     // Some Symbols are functions, so it needs to know params & return type
-    std::vector<Type> params = {}; // Let's just store their types
-    Type returnType = Type::Void; // no ->, meaning Void
+
+    // Functions only. Let's just store their types
+    std::vector<Type> params = {};
+    // Functions only. No ->, meaning Void
+    Type returnType = Type::Void;
 };
 
 struct Sema {
+    // Symbol table: one map per open { }, innermost last. The first is global
     std::vector<std::unordered_map<std::string, Symbol>> scopes = {{}};
     // empty = not inside a function
     std::optional<Type> returnType;
-    // For errors
+    // Line being checked right now, for errors
     int line = 0;
 
+    // Entering a { }
     void openScope() {
         scopes.push_back(std::unordered_map<std::string, Symbol>());
     }
 
+    // Leaving a { }, so forget every name declared in it
     void closeScope() {
         scopes.pop_back();
     }

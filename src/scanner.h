@@ -18,7 +18,6 @@ struct Scanner {
     int line = 1, column = 1, startLine = 1;
     bool hadError = false;
 
-    //void scan(std::string content) {
     std::vector<Token> scan(std::string content) {
         source = content;
 
@@ -146,6 +145,7 @@ private:
     bool eol() { return current >= source.length(); }
 
     // ---- Cursor (byte level) ----
+
     // Current byte, not consumed. '\0' at end.
     char peek() { return eol() ? '\0' : source[current]; }
 
