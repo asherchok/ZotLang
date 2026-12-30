@@ -316,6 +316,12 @@ public:
             {"let x: Banana = 3", {"cannot find type 'Banana' in scope"}},
             {"var x: Int\nx = 5", {}},
             {"var x: Int\nx = \"hi\"", {"cannot assign value of type 'String' to type 'Int'"}},
+
+            // calling before declaring
+            {"hi()\nfunc hi() { }", {}},
+            {"func a() {\n b()\n}\nfunc b() { }", {}},
+            {"let x = b() + 1\nfunc b() -> Int {\n return 1\n}", {}},
+            {"func a() {\n nope()\n}", {"cannot find 'nope' in scope"}},
         };
         compareAll(__func__, tests, [&](const std::string& code) { return semaErrors(code); });
     }
@@ -360,7 +366,8 @@ private:
         Sema sema;
         parser.tokens = scanner.scan(code);
         try {
-            for (const StmtPtr& stmt : parser.parse()) stmt->check(sema);
+            std::vector<StmtPtr> stmts = parser.parse();
+            checkAll(stmts, sema);
             return {};
         } catch (const std::runtime_error& e) {
             return {e.what()};

@@ -13,9 +13,15 @@ struct Stmt {
     virtual ~Stmt() = default;
     virtual std::string toString() const = 0;
     virtual void check(Sema& sema) const = 0;
+    virtual void declare(Sema& sema) const {}    // only functions need this
 };
 
 using StmtPtr = std::unique_ptr<Stmt>;
+// Do it two pass so we can have legal "hi()\nfunc hi() { }"
+inline void checkAll(const std::vector<StmtPtr>& stmts, Sema& sema) {
+    for (const StmtPtr& stmt : stmts) stmt->declare(sema);   // pass 1
+    for (const StmtPtr& stmt : stmts) stmt->check(sema);     // pass 2
+}
 
 // let x = 3
 struct VarStmt : Stmt {
@@ -101,11 +107,7 @@ struct BlockStmt: Stmt {
     
     void check(Sema& sema) const override {
         sema.openScope();
-        
-        for (auto& stmt: stmts) {
-            stmt->check(sema);
-        }
-
+        checkAll(stmts, sema);
         sema.closeScope();
     }
 };
@@ -244,17 +246,6 @@ struct FuncStmt : Stmt {
     void check(Sema& sema) const override {
         Type currentReturnType = (returnType == std::nullopt) ? Type::Void : typeFromName(returnType->lexeme);
         
-        // Need to ensure no two methods having same name
-        Symbol symbol{Type::Func, true}; // for CallExpr
-        for (const auto& param: params) {
-            symbol.params.push_back(typeFromName(param.type.lexeme));
-        }
-
-        symbol.returnType = currentReturnType;
-
-        if (!sema.declare(name.lexeme, symbol))
-            throw std::runtime_error("invalid redeclaration of '" + name.lexeme + "'");
-
         // Do
         std::optional<Type> oldReturnType = sema.returnType;
         sema.returnType = currentReturnType;
@@ -274,5 +265,20 @@ struct FuncStmt : Stmt {
 
         // Undo
         sema.returnType = oldReturnType;
+    }
+
+    void declare(Sema& sema) const override {    
+        Type currentReturnType = (returnType == std::nullopt) ? Type::Void : typeFromName(returnType->lexeme);
+        // Need to ensure no two methods having same name
+        Symbol symbol{Type::Func, true}; // for CallExpr
+        for (const auto& param: params) {
+            symbol.params.push_back(typeFromName(param.type.lexeme));
+        }
+
+        symbol.returnType = currentReturnType;
+
+        if (!sema.declare(name.lexeme, symbol))
+            throw std::runtime_error("invalid redeclaration of '" + name.lexeme + "'");
+
     }
 };
