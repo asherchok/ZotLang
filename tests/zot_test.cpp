@@ -415,6 +415,10 @@ public:
             {"let x = 4\nif x == 3 {\nprint(1)\n} else if x == 4 {\nprint(2)\n} else {\nprint(3)\n}", {"2\n"}},
             {"let x = 5\nif x == 3 {\nprint(1)\n} else if x == 4 {\nprint(2)\n} else {\nprint(3)\n}", {"3\n"}},
 
+            // WhileStmt
+            {"var x = 0\nwhile x < 3 {\nprint(x)\nx = x + 1\n}\nprint(9)", {"0\n1\n2\n9\n"}},
+            {"while 1 > 2 {\nprint(1)\n}\nprint(9)", {"9\n"}},
+
             // Not supported
             {"var x: Int", {"not supported yet"}},
             {"print(true)", {"not supported yet"}},

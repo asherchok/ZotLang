@@ -237,7 +237,7 @@ struct IfStmt: Stmt {
             elseBranch->codegen(gen);
             gen.builder.CreateBr(end);
         }
-        
+
         gen.builder.SetInsertPoint(end);
     }
 };
@@ -259,6 +259,27 @@ struct WhileStmt: Stmt {
         if (type != Type::Bool)
             throw std::runtime_error("cannot convert value of type '" + typeName(type) + "' to expected condition type 'Bool'");
         body->check(sema);
+    }
+
+    void codegen(CodeGen& gen) const override {
+        llvm::Function* function = gen.builder.GetInsertBlock()->getParent();
+        llvm::BasicBlock* cond = llvm::BasicBlock::Create(gen.context, "cond", function);
+        llvm::BasicBlock* bod = llvm::BasicBlock::Create(gen.context, "body", function);
+        llvm::BasicBlock* end = llvm::BasicBlock::Create(gen.context, "end", function);
+
+        // condition block, jump to body if true else end
+        gen.builder.CreateBr(cond);
+        gen.builder.SetInsertPoint(cond);
+        llvm::Value* crit = condition->codegen(gen);
+        gen.builder.CreateCondBr(crit, bod, end);
+
+        // while block body
+        gen.builder.SetInsertPoint(bod);
+        body->codegen(gen);
+        gen.builder.CreateBr(cond);
+        
+        // end
+        gen.builder.SetInsertPoint(end);
     }
 };
 
