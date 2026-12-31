@@ -403,6 +403,10 @@ public:
             {"var x = 3\nx = 5\nprint(x)", {"5\n"}},
             {"var x = 3\nx = x + 1\nprint(x)", {"4\n"}},
 
+            // Blocks
+            {"let x = 1\n{\nlet x = 2\nprint(x)\n}\nprint(x)", {"2\n1\n"}},
+            {"var x = 1\n{\nx = 2\n}\nprint(x)", {"2\n"}},
+
             // Not supported
             {"var x: Int", {"not supported yet"}},
             {"print(true)", {"not supported yet"}},

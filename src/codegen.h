@@ -53,4 +53,14 @@ struct CodeGen {
         }
         return nullptr;
     }
+
+    // Entering a { }
+    void openScope() {
+        scopes.push_back(std::unordered_map<std::string, llvm::AllocaInst*>());
+    }
+
+    // Leaving a { }, so forget every name declared in it
+    void closeScope() {
+        scopes.pop_back();
+    }
 };

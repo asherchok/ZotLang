@@ -179,6 +179,12 @@ struct BlockStmt: Stmt {
 
         return false; 
     }
+
+    void codegen(CodeGen& gen) const override {
+        gen.openScope();
+        for (auto& stmt: stmts) stmt->codegen(gen);
+        gen.closeScope();
+    }
 };
 
 // if x < 5 { ... }
