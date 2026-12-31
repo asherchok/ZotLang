@@ -75,6 +75,14 @@ private:
         // Write the IR
         CodeGen gen;
         gen.begin();
+        try {
+            for (const StmtPtr& stmt : stmts) {
+                stmt->codegen(gen);
+            }
+        } catch (const std::runtime_error& e) {
+            std::cerr << e.what() << "\n";
+            return false;
+        }
         gen.end();
         gen.save("out.ll");
 

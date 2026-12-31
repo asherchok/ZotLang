@@ -8,6 +8,7 @@
 #include "parameter.h"
 #include <stdexcept>
 #include "sema.h"
+#include "codegen.h"
 
 struct Stmt {
     // Line this statement starts on, for errors
@@ -21,6 +22,10 @@ struct Stmt {
     virtual void declare(Sema& sema) const {}
     // Does every path through this statement hit a return?
     virtual bool alwaysReturns() const { return false; }
+    // Write this statement's IR
+    virtual void codegen(CodeGen& gen) const {
+        throw std::runtime_error("codegen not supported yet: " + toString());
+    }
 };
 
 using StmtPtr = std::unique_ptr<Stmt>;
@@ -108,6 +113,21 @@ struct PrintStmt: Stmt {
         for (auto& value: values) {
             value->check(sema);
         }
+    }
+
+    void codegen(CodeGen& gen) const override {
+        for (size_t i = 0; i < values.size(); i++) {
+            if (i > 0) gen.print(" ");
+            llvm::Value* handle = values[i]->codegen(gen);
+
+            // Must be 32 bits integer
+            if (!handle->getType()->isIntegerTy(32))
+                throw std::runtime_error("not supported yet");
+            
+            gen.print("%d", {handle});
+        }
+
+        gen.print("\n");
     }
 };
 

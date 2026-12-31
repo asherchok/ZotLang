@@ -26,6 +26,14 @@ struct CodeGen {
         builder.CreateRet(builder.getInt32(0));
     }
 
+    // Write a call to C's printf
+    void print(const std::string& format, std::vector<llvm::Value*> args = {}) {
+        auto* type = llvm::FunctionType::get(builder.getInt32Ty(), {builder.getPtrTy()}, true);
+        auto printf = module.getOrInsertFunction("printf", type);
+        args.insert(args.begin(), builder.CreateGlobalString(format));
+        builder.CreateCall(printf, args);
+    }
+
     // Write the IR to a file
     void save(const std::string& path) {
         std::error_code error;

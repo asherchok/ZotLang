@@ -382,6 +382,20 @@ public:
         compareAll(__func__, tests, [&](const std::string& code) { return exprToIR(code); });
     }
 
+    void testPrograms() {
+        std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
+            // Printer
+            {"print(3)", {"3\n"}},
+            {"print(1 + 2)", {"3\n"}},
+            {"print(-6 / 2)", {"-3\n"}},
+            {"print(1)\nprint(2)", {"1\n2\n"}},
+            {"print()", {"\n"}},
+            {"print(1, 2)", {"1 2\n"}},
+        };
+
+        compareAll(__func__, tests, [&](const std::string& code) { return runProgram(code); });
+    }
+
 private:
     std::vector<std::string> scanLexemes(const std::string& code) {
         Scanner scanner;
@@ -446,6 +460,30 @@ private:
         } catch (const std::runtime_error& e) {
             return {e.what()};
         }
+    }
+
+    // Run a program and give back what it printed
+    std::vector<std::string> runProgram(const std::string& code) {
+        lastError = "";
+        Scanner scanner;
+        Parser parser;
+        CodeGen gen;
+        parser.tokens = scanner.scan(code);
+        try {
+            gen.begin();
+            for (const StmtPtr& stmt : parser.parse()) stmt->codegen(gen);
+            gen.end();
+            gen.save("out.ll");
+        } catch (const std::runtime_error& e) {
+            return {e.what()};
+        }
+
+        // lli is LLVM's tool that runs a .ll file directly
+        FILE* program = popen("/opt/homebrew/opt/llvm/bin/lli out.ll", "r");
+        std::string printed;
+        for (int c; (c = fgetc(program)) != EOF; ) printed += (char)c;
+        pclose(program);
+        return {printed};
     }
 
     // Generic helper test functions
