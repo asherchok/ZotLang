@@ -262,6 +262,14 @@ struct AssignStmt: Stmt {
         if (symbolType != valueType)
             throw std::runtime_error("cannot assign value of type '" + typeName(valueType) + "' to type '" + typeName(symbolType) + "'");
     }
+    
+    void codegen(CodeGen& gen) const override {
+        // Get handler
+        llvm::Value* handle = value->codegen(gen);
+        // Find where x is at
+        auto spot = gen.lookup(name.lexeme);
+        gen.builder.CreateStore(handle, spot);
+    }
 };
 
 // return x + 1

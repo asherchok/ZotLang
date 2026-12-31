@@ -25,6 +25,7 @@ public:
         testSema();
 
         testCodeGen();
+        testPrograms();
 
         return;
     }
@@ -392,6 +393,20 @@ public:
             {"print()", {"\n"}},
             {"print(1, 2)", {"1 2\n"}},
             {"let x = 2\nprint(1 + x)", {"3\n"}},
+
+            // Variables
+            {"let x = 3\nprint(x)", {"3\n"}},
+            {"let x: Int = 3\nprint(x + 1)", {"4\n"}},
+            {"let x = 3\nlet y = x * 2\nprint(x, y)", {"3 6\n"}},
+            {"let x = 5\nprint(-x)", {"-5\n"}},
+            {"let x = 3\nprint(x + x)", {"6\n"}},
+            {"var x = 3\nx = 5\nprint(x)", {"5\n"}},
+            {"var x = 3\nx = x + 1\nprint(x)", {"4\n"}},
+
+            // Not supported
+            {"var x: Int", {"not supported yet"}},
+            {"print(true)", {"not supported yet"}},
+
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return runProgram(code); });

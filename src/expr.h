@@ -209,6 +209,13 @@ struct VariableExpr : Expr {
         
         return symbol->type;
     }
+
+    llvm::Value* codegen(CodeGen& gen) const override {
+        // Suppose print(x) existed in somewhere and x was defined, all we need to do is LDA it like this
+        // %0 = load i32, ptr %x      ; read it back
+        const auto& spot = gen.lookup(name.lexeme);
+        return gen.builder.CreateLoad(spot->getAllocatedType(), spot, name.lexeme);
+    }
 };
 
 // add(x, y)

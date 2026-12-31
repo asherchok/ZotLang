@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <ranges>
 #include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
@@ -14,7 +15,7 @@ struct CodeGen {
     // Writes one IR line at a time
     llvm::IRBuilder<> builder{context};
     // Each name, and where it's stored
-    std::vector<std::unordered_map<std::string, llvm::Value*>> scopes = {{}};
+    std::vector<std::unordered_map<std::string, llvm::AllocaInst*>> scopes = {{}};
 
     // Start main(), where top-level code goes
     void begin() {
@@ -41,5 +42,15 @@ struct CodeGen {
         std::error_code error;
         llvm::raw_fd_ostream file(path, error);
         module.print(file, nullptr);
+    }
+
+    // search top to bottom, nullptr if it's not found anywhere
+    llvm::AllocaInst* lookup(const std::string& name) {
+        for (const auto& scope: scopes | std::ranges::views::reverse) {
+            if (scope.contains(name)) {
+                return scope.at(name);
+            }
+        }
+        return nullptr;
     }
 };
