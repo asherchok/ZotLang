@@ -407,6 +407,14 @@ public:
             {"let x = 1\n{\nlet x = 2\nprint(x)\n}\nprint(x)", {"2\n1\n"}},
             {"var x = 1\n{\nx = 2\n}\nprint(x)", {"2\n"}},
 
+            // IfStmt
+            {"if 1 < 2 {\nprint(1)\n}\nprint(9)", {"1\n9\n"}},
+            {"if 1 > 2 {\nprint(1)\n}\nprint(9)", {"9\n"}},
+            {"let x = 3\nif x == 3 {\nprint(1)\n} else {\nprint(2)\n}\nprint(9)", {"1\n9\n"}},
+            {"let x = 4\nif x == 3 {\nprint(1)\n} else {\nprint(2)\n}\nprint(9)", {"2\n9\n"}},
+            {"let x = 4\nif x == 3 {\nprint(1)\n} else if x == 4 {\nprint(2)\n} else {\nprint(3)\n}", {"2\n"}},
+            {"let x = 5\nif x == 3 {\nprint(1)\n} else if x == 4 {\nprint(2)\n} else {\nprint(3)\n}", {"3\n"}},
+
             // Not supported
             {"var x: Int", {"not supported yet"}},
             {"print(true)", {"not supported yet"}},

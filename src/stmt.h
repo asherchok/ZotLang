@@ -219,6 +219,27 @@ struct IfStmt: Stmt {
 
         return e && t;
     }
+
+    void codegen(CodeGen& gen) const override {
+        llvm::Function* function = gen.builder.GetInsertBlock()->getParent();
+        llvm::Value* cond = condition->codegen(gen);
+        llvm::BasicBlock* then = llvm::BasicBlock::Create(gen.context, "then", function);
+        llvm::BasicBlock* end = llvm::BasicBlock::Create(gen.context, "end", function);
+        llvm::BasicBlock* elsa = (elseBranch) ? llvm::BasicBlock::Create(gen.context, "else", function, end) : end;
+
+        gen.builder.CreateCondBr(cond, then, elsa);
+        gen.builder.SetInsertPoint(then);
+        thenBranch->codegen(gen);
+        gen.builder.CreateBr(end);
+
+        if (elseBranch) {
+            gen.builder.SetInsertPoint(elsa);
+            elseBranch->codegen(gen);
+            gen.builder.CreateBr(end);
+        }
+        
+        gen.builder.SetInsertPoint(end);
+    }
 };
 
 // while x < 5 { ... }
