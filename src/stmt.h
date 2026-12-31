@@ -77,7 +77,28 @@ struct VarStmt : Stmt {
         Type declareType = (type) ? writtenType : valueType;
         if (!sema.declare(name.lexeme, Symbol{declareType, keyword.type == TokenType::LET}))
             throw std::runtime_error("invalid redeclaration of '" + name.lexeme + "'");
-        }
+    }
+
+    void codegen(CodeGen& gen) const override {
+        /*
+        Given that
+            var x = 3
+            
+        produces this:
+            %x = alloca i32            ; make a spot for an Int
+            store i32 3, ptr %x        ; put 3 in it
+        */
+       // Has name and type but no value
+        if (value == nullptr) throw std::runtime_error("not supported yet");
+        // Get value's handler
+        llvm::Value* handle = value->codegen(gen);
+        // Make a spot for int
+        llvm::AllocaInst* spot = gen.builder.CreateAlloca(handle->getType(), nullptr, name.lexeme);
+        // Store value in that spot
+        gen.builder.CreateStore(handle, spot);
+        // Put in table
+        gen.scopes.back()[name.lexeme] = spot;
+    }
 };
 
 // x + 1

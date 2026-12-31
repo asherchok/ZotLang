@@ -13,6 +13,8 @@ struct CodeGen {
     llvm::Module module{"zotlang", context};
     // Writes one IR line at a time
     llvm::IRBuilder<> builder{context};
+    // Each name, and where it's stored
+    std::vector<std::unordered_map<std::string, llvm::Value*>> scopes = {{}};
 
     // Start main(), where top-level code goes
     void begin() {

@@ -391,6 +391,7 @@ public:
             {"print(1)\nprint(2)", {"1\n2\n"}},
             {"print()", {"\n"}},
             {"print(1, 2)", {"1 2\n"}},
+            {"let x = 2\nprint(1 + x)", {"3\n"}},
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return runProgram(code); });
