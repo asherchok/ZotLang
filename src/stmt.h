@@ -102,12 +102,21 @@ struct VarStmt : Stmt {
         if (value == nullptr) throw std::runtime_error("not supported yet");
         // Get value's handler
         llvm::Value* handle = value->codegen(gen);
-        // Make a spot for int
-        llvm::AllocaInst* spot = gen.builder.CreateAlloca(handle->getType(), nullptr, name.lexeme);
-        // Store value in that spot
-        gen.builder.CreateStore(handle, spot);
-        // Put in table
-        gen.scopes.back()[name.lexeme] = spot;
+        // Top level: make a global, so functions can reach it too
+        if (gen.scopes.size() == 1) {
+            auto* zero = llvm::Constant::getNullValue(handle->getType());
+            // x: dd 0     use new so that module frees global                      use false for not a constant
+            auto* global = new llvm::GlobalVariable(gen.module, handle->getType(), false, llvm::GlobalVariable::ExternalLinkage, zero, name.lexeme);
+            // mov dword [x], 1
+            gen.builder.CreateStore(handle, global);
+        } else {
+            // Make a spot for int
+            llvm::AllocaInst* spot = gen.builder.CreateAlloca(handle->getType(), nullptr, name.lexeme);
+            // Store value in that spot
+            gen.builder.CreateStore(handle, spot);
+            // Put in table
+            gen.scopes.back()[name.lexeme] = spot;
+        }
     }
 };
 
@@ -335,7 +344,13 @@ struct AssignStmt: Stmt {
         llvm::Value* handle = value->codegen(gen);
         // Find where x is at
         auto spot = gen.lookup(name.lexeme);
-        gen.builder.CreateStore(handle, spot);
+        if (spot) {
+            gen.builder.CreateStore(handle, spot);
+        } else {
+            // Not on the stack, so it's a global
+            auto* global = gen.module.getGlobalVariable(name.lexeme);
+            gen.builder.CreateStore(handle, global);
+        }
     }
 };
 

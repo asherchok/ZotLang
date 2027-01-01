@@ -454,6 +454,12 @@ public:
             {"func big(n: Int) -> Bool {\nreturn n > 10\n}\nprint(big(5), big(50))", {"false true\n"}},
             {"func show(a: Bool, s: String) {\nif a {\nprint(s)\n}\n}\nshow(true, \"yes\")\nshow(false, \"no\")", {"yes\n"}},
             {"func name() -> String {\nreturn \"zot\"\n}\nprint(name())", {"zot\n"}},
+
+            // Global and local variables
+            {"var x = 1\nfunc f() {\nprint(x)\n}\nf()", {"1\n"}},
+            {"var x = 1\nfunc bump() {\nx = x + 1\n}\nbump()\nbump()\nprint(x)", {"3\n"}},
+            // The inner x is a different one
+            {"var x = 1\nfunc f() {\nvar x = 5\nprint(x)\n}\nf()\nprint(x)", {"5\n1\n"}},
             
             // Return
             {"func two() -> Int {\nreturn 2\n}\nprint(two())", {"2\n"}},

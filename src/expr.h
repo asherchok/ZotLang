@@ -214,7 +214,11 @@ struct VariableExpr : Expr {
         // Suppose print(x) existed in somewhere and x was defined, all we need to do is LDA it like this
         // %0 = load i32, ptr %x      ; read it back
         const auto& spot = gen.lookup(name.lexeme);
-        return gen.builder.CreateLoad(spot->getAllocatedType(), spot, name.lexeme);
+        if (spot) return gen.builder.CreateLoad(spot->getAllocatedType(), spot, name.lexeme);
+
+        // Not on the stack, so it's a global
+        auto* global = gen.module.getGlobalVariable(name.lexeme);
+        return gen.builder.CreateLoad(global->getValueType(), global, name.lexeme);
     }
 };
 
