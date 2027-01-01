@@ -332,8 +332,7 @@ struct CallExpr : Expr {
             throw std::runtime_error("cannot call value of non-function type '" + typeName(calleeType) + "'");
         
         // Get its note
-        auto* variable = dynamic_cast<VariableExpr*>(callee.get());
-        if (!variable) throw std::runtime_error("can only call a function by its name");
+        auto* variable = static_cast<VariableExpr*>(callee.get());
         const Symbol* symbol = sema.lookup(variable->name.lexeme);
 
         // Is it right number of arguments?
@@ -354,7 +353,7 @@ struct CallExpr : Expr {
     }
 
     llvm::Value* codegen(CodeGen& gen) const override {
-        auto* variable = dynamic_cast<VariableExpr*>(callee.get());
+        auto* variable = static_cast<VariableExpr*>(callee.get());
         llvm::Function* function = gen.module.getFunction(variable->name.lexeme);
 
         std::vector<llvm::Value*> values;
