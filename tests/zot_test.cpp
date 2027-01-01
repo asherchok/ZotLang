@@ -374,8 +374,6 @@ public:
 
             // Not supported
             {"nil", {"not supported yet"}},
-            {"true && false", {"not supported yet"}},
-            {"true || false", {"not supported yet"}},
             {"\"a\" + \"b\"", {"not supported yet"}},
             {"\"a\" == \"a\"", {"not supported yet"}},
         };
@@ -460,6 +458,13 @@ public:
             {"var x = 1\nfunc bump() {\nx = x + 1\n}\nbump()\nbump()\nprint(x)", {"3\n"}},
             // The inner x is a different one
             {"var x = 1\nfunc f() {\nvar x = 5\nprint(x)\n}\nf()\nprint(x)", {"5\n1\n"}},
+
+            // && and ||
+            {"print(true && false, true || false)", {"false true\n"}},
+            // The right side is skipped when the left decides
+            {"func yes() -> Bool {\nprint(1)\nreturn true\n}\nprint(false && yes())\nprint(true || yes())", {"false\ntrue\n"}},
+            // And it runs when it's needed
+            {"func yes() -> Bool {\nprint(1)\nreturn true\n}\nprint(true && yes())\nprint(false || yes())", {"1\ntrue\n1\ntrue\n"}},
             
             // Return
             {"func two() -> Int {\nreturn 2\n}\nprint(two())", {"2\n"}},

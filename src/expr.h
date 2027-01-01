@@ -127,7 +127,76 @@ struct BinaryExpr : Expr {
         return result;
     }
 
+    /****
+    Short circuit: only work out b if a hasn't already decided the answer.
+
+    a && b: if a is false, the answer is false, so skip b
+            mov  [result], 0     ; start with false
+            cmp  a, 0
+            je   end             ; a is false, skip b
+        next:
+            ; work out b here
+            mov  [result], b     ; a was true, so the answer is b
+        end:
+            ; the answer is in [result]
+
+    a || b: if a is true, the answer is true, so skip b
+            mov  [result], 1     ; start with true
+            cmp  a, 1
+            je   end             ; a is true, skip b
+        next:
+            ; work out b here
+            mov  [result], b     ; a was false, so the answer is b
+        end:
+            ; the answer is in [result]
+
+    Having starting values like these:
+
+                start with   skip b when a is
+        a && b        0              0
+        a || b        1              1
+
+    allows us to skip b, so that one line does both:
+            mov  [result], a
+
+    Now only the jump is different, CreateCondBr(a, if true, if false):
+        a && b:  CreateCondBr(a, next, end)
+        a || b:  CreateCondBr(a, end, next)
+
+    a || b || c is (a || b) || c, so left->codegen(gen) handles the inner one by itself.
+    ****/
+    // a && b, a || b: only work out b if a hasn't decided the answer
+    llvm::Value* shortCircuit(CodeGen& gen) const {
+        llvm::Function* function = gen.builder.GetInsertBlock()->getParent();
+        llvm::BasicBlock* next = llvm::BasicBlock::Create(gen.context, "next", function);
+        llvm::BasicBlock* end = llvm::BasicBlock::Create(gen.context, "end", function);
+
+        // Make the spot at the top of the function, so a loop doesn't make a new one each round
+        llvm::BasicBlock& entry = function->getEntryBlock();
+        llvm::IRBuilder<> top(&entry, entry.begin());
+        llvm::AllocaInst* result = top.CreateAlloca(gen.builder.getInt1Ty(), nullptr, "result");
+
+        // mov [result], a
+        llvm::Value* a = left->codegen(gen);
+        gen.builder.CreateStore(a, result);
+
+        // Skip b if a decides it
+        if (op.type == TokenType::AND_AND) gen.builder.CreateCondBr(a, next, end);
+        else gen.builder.CreateCondBr(a, end, next);
+
+        // next: mov [result], b
+        gen.builder.SetInsertPoint(next);
+        gen.builder.CreateStore(right->codegen(gen), result);
+        gen.builder.CreateBr(end);
+
+        // end: the answer is in [result]
+        gen.builder.SetInsertPoint(end);
+        return gen.builder.CreateLoad(gen.builder.getInt1Ty(), result);
+    }
+
+
     llvm::Value* codegen(CodeGen& gen) const override {
+        if (op.type == TokenType::AND_AND || op.type == TokenType::OR_OR) return shortCircuit(gen);
         llvm::Value *val, *l = left->codegen(gen), *r = right->codegen(gen);
         // Don't handle string for now
         if (l->getType()->isPointerTy()) throw std::runtime_error("not supported yet");
@@ -143,10 +212,7 @@ struct BinaryExpr : Expr {
             case TokenType::GREATER:        val = gen.builder.CreateICmpSGT(l, r);          break;
             case TokenType::GREATER_EQUAL:  val = gen.builder.CreateICmpSGE(l, r);          break;
             case TokenType::EQUAL_EQUAL:    val = gen.builder.CreateICmpEQ(l, r);           break;
-            case TokenType::BANG_EQUAL:     val = gen.builder.CreateICmpNE(l, r);           break;
-            //case TokenType::AND_AND:
-            //case TokenType::OR_OR:
-                
+            case TokenType::BANG_EQUAL:     val = gen.builder.CreateICmpNE(l, r);           break;               
             default:
                 throw std::runtime_error("not supported yet");
         
