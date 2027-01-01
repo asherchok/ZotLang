@@ -432,6 +432,11 @@ public:
             {"func hi() {\nprint(1)\n}\nif 1 < 2 {\nhi()\n}\nprint(9)", {"1\n9\n"}},
             //{"hi()\nfunc hi() { print(1) }", {"1\n"}}, two pass later
 
+            // Return
+            {"func two() -> Int {\nreturn 2\n}\nprint(two())", {"2\n"}},
+            {"func two() -> Int {\nreturn 2\n}\nprint(two() + 1)", {"3\n"}},
+            {"func hi() {\nprint(1)\nreturn\n}\nhi()\nprint(9)", {"1\n9\n"}},
+
             // Not supported
             {"var x: Int", {"not supported yet"}},
             {"print(true)", {"not supported yet"}},

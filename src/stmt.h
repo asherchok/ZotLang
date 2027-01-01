@@ -359,6 +359,11 @@ struct ReturnStmt: Stmt {
     }
 
     bool alwaysReturns() const override { return true; }
+
+    void codegen(CodeGen& gen) const override {
+        if (value) gen.builder.CreateRet(value->codegen(gen));
+        else gen.builder.CreateRetVoid();
+    }
 };
 
 // func add(a: Int, b: Int) -> Int { ... }
@@ -435,12 +440,15 @@ struct FuncStmt : Stmt {
         llvm::BasicBlock* old = gen.builder.GetInsertBlock();
 
         // Reusing code from codegen::begin
-        auto* type = llvm::FunctionType::get(gen.builder.getVoidTy(), false);
+        // Int if there's a ->, otherwise nothing
+        llvm::Type* result = returnType ? gen.builder.getInt32Ty() : gen.builder.getVoidTy();
+        auto* type = llvm::FunctionType::get(result, false);
         auto* function = llvm::Function::Create(type, llvm::Function::ExternalLinkage, name.lexeme, gen.module);
         llvm::BasicBlock* entry = llvm::BasicBlock::Create(gen.context, "entry", function);
         gen.builder.SetInsertPoint(entry);
         body->codegen(gen);
-        gen.builder.CreateRetVoid(); // temp
+        // The body didn't return, so do it here
+        if (!body->alwaysReturns()) gen.builder.CreateRetVoid();
         gen.builder.SetInsertPoint(old);
     }
 };
