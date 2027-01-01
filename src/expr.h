@@ -262,4 +262,10 @@ struct CallExpr : Expr {
 
         return symbol->returnType;
     }
+
+    llvm::Value* codegen(CodeGen& gen) const override {
+        auto* variable = dynamic_cast<VariableExpr*>(callee.get());
+        llvm::Function* function = gen.module.getFunction(variable->name.lexeme);
+        return gen.builder.CreateCall(function);
+    }
 };

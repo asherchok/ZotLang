@@ -419,6 +419,19 @@ public:
             {"var x = 0\nwhile x < 3 {\nprint(x)\nx = x + 1\n}\nprint(9)", {"0\n1\n2\n9\n"}},
             {"while 1 > 2 {\nprint(1)\n}\nprint(9)", {"9\n"}},
 
+            // ExprStmt
+            {"1 + 2\nprint(9)", {"9\n"}},
+
+            // FuncStmt
+            {"func hi() {\nprint(1)\n}\nprint(9)", {"9\n"}},
+            {"func hi() {\nprint(1)\n}\nhi()\nhi()\nprint(9)", {"1\n1\n9\n"}},
+
+            // A function calling another function
+            {"func hi() {\nprint(1)\n}\nfunc yo() {\nhi()\nprint(2)\n}\nyo()", {"1\n2\n"}},
+            // A call inside an if
+            {"func hi() {\nprint(1)\n}\nif 1 < 2 {\nhi()\n}\nprint(9)", {"1\n9\n"}},
+            //{"hi()\nfunc hi() { print(1) }", {"1\n"}}, two pass later
+
             // Not supported
             {"var x: Int", {"not supported yet"}},
             {"print(true)", {"not supported yet"}},

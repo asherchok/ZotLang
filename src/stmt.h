@@ -114,6 +114,10 @@ struct ExprStmt : Stmt {
     void check(Sema& sema) const override {
         expr->check(sema);
     }
+
+    void codegen(CodeGen& gen) const override {
+        expr->codegen(gen);
+    }
 };
 
 // print(x, y)
@@ -424,5 +428,19 @@ struct FuncStmt : Stmt {
         if (!sema.declare(name.lexeme, symbol))
             throw std::runtime_error("invalid redeclaration of '" + name.lexeme + "'");
 
+    }
+
+    void codegen(CodeGen& gen) const override {
+        // Remember the cursor
+        llvm::BasicBlock* old = gen.builder.GetInsertBlock();
+
+        // Reusing code from codegen::begin
+        auto* type = llvm::FunctionType::get(gen.builder.getVoidTy(), false);
+        auto* function = llvm::Function::Create(type, llvm::Function::ExternalLinkage, name.lexeme, gen.module);
+        llvm::BasicBlock* entry = llvm::BasicBlock::Create(gen.context, "entry", function);
+        gen.builder.SetInsertPoint(entry);
+        body->codegen(gen);
+        gen.builder.CreateRetVoid(); // temp
+        gen.builder.SetInsertPoint(old);
     }
 };
