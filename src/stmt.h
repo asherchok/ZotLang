@@ -111,7 +111,17 @@ struct VarStmt : Stmt {
             gen.builder.CreateStore(handle, global);
         } else {
             // Make a spot for int
-            llvm::AllocaInst* spot = gen.builder.CreateAlloca(handle->getType(), nullptr, name.lexeme);
+            /* This one is not enough and fails the case for:
+            var i = 0
+            while i < 3000000 {
+                let y = i        // creating a new spot for each iteration
+                i = y + 1
+            }*/
+            //llvm::AllocaInst* spot = gen.builder.CreateAlloca(handle->getType(), nullptr, name.lexeme);
+            // Make the spot at the top of the function, so a loop doesn't make a new one each round
+            llvm::BasicBlock& entry = gen.builder.GetInsertBlock()->getParent()->getEntryBlock();
+            llvm::IRBuilder<> top(&entry, entry.begin());
+            llvm::AllocaInst* spot = top.CreateAlloca(handle->getType(), nullptr, name.lexeme);
             // Store value in that spot
             gen.builder.CreateStore(handle, spot);
             // Put in table

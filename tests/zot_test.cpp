@@ -477,6 +477,9 @@ public:
             {"func two() -> Int {\nreturn 2\n}\nprint(two() + 1)", {"3\n"}},
             {"func hi() {\nprint(1)\nreturn\n}\nhi()\nprint(9)", {"1\n9\n"}},
 
+            // A let in a long loop reuses one spot, so the stack doesn't run out
+            {"var i = 0\nwhile i < 3000000 {\nlet y = i\ni = y + 1\n}\nprint(i)", {"3000000\n"}},
+
             // Not supported
             {"var x: Int", {"not supported yet"}},
         };
