@@ -1,0 +1,13 @@
+// clang++ @compile_flags.txt -Wall src/main.cpp -L/opt/homebrew/opt/llvm/lib -lLLVM -o zotlang && ./zotlang examples/fib.zotl && clang -Wno-override-module out.ll -o out && ./out
+var i = 0
+while i < 10 {
+    print(fib(i))
+    i = i + 1
+}
+
+func fib(n: Int) -> Int {
+    if n < 2 {
+        return n
+    }
+    return fib(n - 1) + fib(n - 2)
+}

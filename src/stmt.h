@@ -18,8 +18,10 @@ struct Stmt {
     // Check this statement and everything inside it. Throws if something's wrong
     virtual void check(Sema& sema) const = 0;
     // Put this statement's name in the table before anything is checked.
-    // Only functions need this
+    // Declare functions first in sema
     virtual void declare(Sema& sema) const {}
+    // Declare functions first in codegen
+    virtual void declare(CodeGen& gen) const {}
     // Does every path through this statement hit a return?
     virtual bool alwaysReturns() const { return false; }
     // Write this statement's IR
@@ -42,6 +44,14 @@ inline void checkAll(const std::vector<StmtPtr>& stmts, Sema& sema) {
         sema.line = stmt->line;
         stmt->check(sema);
     }
+}
+
+// Code gen in two pass like checkAll
+inline void codegenAll(const std::vector<StmtPtr>& stmts, CodeGen& gen) {
+    // First pass
+    for (const StmtPtr& stmt : stmts) stmt->declare(gen);
+    // Second pass
+    for (const StmtPtr& stmt : stmts) stmt->codegen(gen);
 }
 
 // let x = 3
@@ -186,7 +196,7 @@ struct BlockStmt: Stmt {
 
     void codegen(CodeGen& gen) const override {
         gen.openScope();
-        for (auto& stmt: stmts) stmt->codegen(gen);
+        codegenAll(stmts, gen);
         gen.closeScope();
     }
 };
@@ -453,28 +463,32 @@ struct FuncStmt : Stmt {
 
     }
 
-    void codegen(CodeGen& gen) const override {
-        // Remember the cursor
-        llvm::BasicBlock* old = gen.builder.GetInsertBlock();
-
+    void declare(CodeGen& gen) const override {
         // Reusing code from codegen::begin
         // Int if there's a ->, otherwise nothing
         llvm::Type* result = returnType ? gen.builder.getInt32Ty() : gen.builder.getVoidTy();
         // Try one Int per parameter
         std::vector<llvm::Type*> types(params.size(), gen.builder.getInt32Ty());
         auto* type = llvm::FunctionType::get(result, types, false);
-        auto* function = llvm::Function::Create(type, llvm::Function::ExternalLinkage, name.lexeme, gen.module);
+        llvm::Function::Create(type, llvm::Function::ExternalLinkage, name.lexeme, gen.module);
+    }
 
+    void codegen(CodeGen& gen) const override {
+        // Remember the cursor
+        llvm::BasicBlock* old = gen.builder.GetInsertBlock();
+        llvm::Function* function = gen.module.getFunction(name.lexeme);
         llvm::BasicBlock* entry = llvm::BasicBlock::Create(gen.context, "entry", function);
         gen.builder.SetInsertPoint(entry);
         
         gen.openScope();
         for (size_t i = 0; i < params.size(); i++) {
             std::string param = params[i].name.lexeme;
+            // The value that arrived for this parameter (edi, esi, ...)
+            llvm::Value* incoming = function->getArg(i);
             // make a spot like VarStmt
-            llvm::AllocaInst* spot = gen.builder.CreateAlloca(types[i], nullptr, param);
+            llvm::AllocaInst* spot = gen.builder.CreateAlloca(incoming->getType(), nullptr, param);
             // Store value in that spot
-            gen.builder.CreateStore(function->getArg(i), spot);
+            gen.builder.CreateStore(incoming, spot);
             // Put the spot in the table
             gen.scopes.back()[param] = spot;
         }

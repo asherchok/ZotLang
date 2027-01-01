@@ -76,9 +76,7 @@ private:
         CodeGen gen;
         gen.begin();
         try {
-            for (const StmtPtr& stmt : stmts) {
-                stmt->codegen(gen);
-            }
+            codegenAll(stmts, gen);
         } catch (const std::runtime_error& e) {
             std::cerr << e.what() << "\n";
             return false;

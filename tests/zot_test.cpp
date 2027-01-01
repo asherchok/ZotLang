@@ -436,7 +436,8 @@ public:
             {"func hi() {\nprint(1)\n}\nfunc yo() {\nhi()\nprint(2)\n}\nyo()", {"1\n2\n"}},
             // A call inside an if
             {"func hi() {\nprint(1)\n}\nif 1 < 2 {\nhi()\n}\nprint(9)", {"1\n9\n"}},
-            //{"hi()\nfunc hi() { print(1) }", {"1\n"}}, two pass later
+            // Calling before it's declared
+            {"hi()\nfunc hi() { print(1) }", {"1\n"}},
 
             // Parameters
             {"func add(a: Int, b: Int) -> Int {\nreturn a + b\n}\nprint(add(1, 2))", {"3\n"}},
@@ -534,7 +535,7 @@ private:
         parser.tokens = scanner.scan(code);
         try {
             gen.begin();
-            for (const StmtPtr& stmt : parser.parse()) stmt->codegen(gen);
+            codegenAll(parser.parse(), gen);
             gen.end();
             gen.save("out.ll");
         } catch (const std::runtime_error& e) {
