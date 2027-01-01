@@ -5,6 +5,7 @@
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 #include <llvm/Support/raw_ostream.h>
+#include "sema.h"
 
 // Everything the nodes share while writing IR
 struct CodeGen {
@@ -62,5 +63,16 @@ struct CodeGen {
     // Leaving a { }, so forget every name declared in it
     void closeScope() {
         scopes.pop_back();
+    }
+
+    // ZotLang's type -> LLVM's type: Type::Int -> i32
+    llvm::Type* typeOf(Type type) {
+        switch (type) {
+            case Type::Int:    return builder.getInt32Ty();
+            case Type::Bool:   return builder.getInt1Ty();
+            case Type::String: return builder.getPtrTy();
+            case Type::Void:   return builder.getVoidTy();
+            default: throw std::runtime_error("not supported yet");
+        }
     }
 };

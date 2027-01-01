@@ -470,10 +470,9 @@ struct FuncStmt : Stmt {
 
     void declare(CodeGen& gen) const override {
         // Reusing code from codegen::begin
-        // Int if there's a ->, otherwise nothing
-        llvm::Type* result = returnType ? gen.builder.getInt32Ty() : gen.builder.getVoidTy();
-        // Try one Int per parameter
-        std::vector<llvm::Type*> types(params.size(), gen.builder.getInt32Ty());
+        llvm::Type* result = returnType ? gen.typeOf(typeFromName(returnType->lexeme)) : gen.builder.getVoidTy();
+        std::vector<llvm::Type*> types;
+        for (auto& param: params) types.push_back(gen.typeOf(typeFromName(param.type.lexeme)));
         auto* type = llvm::FunctionType::get(result, types, false);
         llvm::Function::Create(type, llvm::Function::ExternalLinkage, name.lexeme, gen.module);
     }

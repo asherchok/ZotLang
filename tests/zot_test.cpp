@@ -450,6 +450,11 @@ public:
             // A function calling itself
             {"func fact(n: Int) -> Int {\nif n < 2 {\nreturn 1\n}\nreturn n * fact(n - 1)\n}\nprint(fact(5))", {"120\n"}},
 
+            // Bool and String in functions
+            {"func big(n: Int) -> Bool {\nreturn n > 10\n}\nprint(big(5), big(50))", {"false true\n"}},
+            {"func show(a: Bool, s: String) {\nif a {\nprint(s)\n}\n}\nshow(true, \"yes\")\nshow(false, \"no\")", {"yes\n"}},
+            {"func name() -> String {\nreturn \"zot\"\n}\nprint(name())", {"zot\n"}},
+            
             // Return
             {"func two() -> Int {\nreturn 2\n}\nprint(two())", {"2\n"}},
             {"func two() -> Int {\nreturn 2\n}\nprint(two() + 1)", {"3\n"}},
