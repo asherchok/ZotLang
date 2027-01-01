@@ -155,13 +155,18 @@ struct PrintStmt: Stmt {
             if (i > 0) gen.print(" ");
             llvm::Value* handle = values[i]->codegen(gen);
 
-            // Must be 32 bits integer
-            if (!handle->getType()->isIntegerTy(32))
-                throw std::runtime_error("not supported yet");
-            
-            gen.print("%d", {handle});
+            // Pick the format that fits the value
+            if (handle->getType()->isIntegerTy(32)) gen.print("%d", {handle});
+            else if (handle->getType()->isPointerTy()) gen.print("%s", {handle});
+            else if (handle->getType()->isIntegerTy(1)) {
+                // Swift LLVM gives "true" or "false" if thrown bool into print()
+                llvm::Value* yes = gen.builder.CreateGlobalString("true");
+                llvm::Value* no = gen.builder.CreateGlobalString("false");
+                // handle ? yes : no
+                gen.print("%s", {gen.builder.CreateSelect(handle, yes, no)});
+            }
+            else throw std::runtime_error("not supported yet");
         }
-
         gen.print("\n");
     }
 };

@@ -386,7 +386,11 @@ public:
     void testPrograms() {
         std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
             // Printer
+            {"print(true)", {"true\n"}},
+            {"var x = 5\nprint(x < 3, x > 3)", {"false true\n"}},
             {"print(3)", {"3\n"}},
+            {"print(\"abc\")", {"abc\n"}},
+            {"print(\"3\")", {"3\n"}},
             {"print(1 + 2)", {"3\n"}},
             {"print(-6 / 2)", {"-3\n"}},
             {"print(1)\nprint(2)", {"1\n2\n"}},
@@ -453,8 +457,6 @@ public:
 
             // Not supported
             {"var x: Int", {"not supported yet"}},
-            {"print(true)", {"not supported yet"}},
-
         };
 
         compareAll(__func__, tests, [&](const std::string& code) { return runProgram(code); });
