@@ -438,6 +438,13 @@ public:
             {"func hi() {\nprint(1)\n}\nif 1 < 2 {\nhi()\n}\nprint(9)", {"1\n9\n"}},
             //{"hi()\nfunc hi() { print(1) }", {"1\n"}}, two pass later
 
+            // Parameters
+            {"func add(a: Int, b: Int) -> Int {\nreturn a + b\n}\nprint(add(1, 2))", {"3\n"}},
+            // Order matters
+            {"func sub(a: Int, b: Int) -> Int {\nreturn a - b\n}\nprint(sub(5, 3))", {"2\n"}},
+            // A function calling itself
+            {"func fact(n: Int) -> Int {\nif n < 2 {\nreturn 1\n}\nreturn n * fact(n - 1)\n}\nprint(fact(5))", {"120\n"}},
+
             // Return
             {"func two() -> Int {\nreturn 2\n}\nprint(two())", {"2\n"}},
             {"func two() -> Int {\nreturn 2\n}\nprint(two() + 1)", {"3\n"}},

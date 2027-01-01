@@ -460,11 +460,27 @@ struct FuncStmt : Stmt {
         // Reusing code from codegen::begin
         // Int if there's a ->, otherwise nothing
         llvm::Type* result = returnType ? gen.builder.getInt32Ty() : gen.builder.getVoidTy();
-        auto* type = llvm::FunctionType::get(result, false);
+        // Try one Int per parameter
+        std::vector<llvm::Type*> types(params.size(), gen.builder.getInt32Ty());
+        auto* type = llvm::FunctionType::get(result, types, false);
         auto* function = llvm::Function::Create(type, llvm::Function::ExternalLinkage, name.lexeme, gen.module);
+
         llvm::BasicBlock* entry = llvm::BasicBlock::Create(gen.context, "entry", function);
         gen.builder.SetInsertPoint(entry);
+        
+        gen.openScope();
+        for (size_t i = 0; i < params.size(); i++) {
+            std::string param = params[i].name.lexeme;
+            // make a spot like VarStmt
+            llvm::AllocaInst* spot = gen.builder.CreateAlloca(types[i], nullptr, param);
+            // Store value in that spot
+            gen.builder.CreateStore(function->getArg(i), spot);
+            // Put the spot in the table
+            gen.scopes.back()[param] = spot;
+        }
         body->codegen(gen);
+        gen.closeScope();
+
         // Every path already returned, so we can never get here
         if (body->alwaysReturns()) gen.builder.CreateUnreachable();
         // The body didn't return, so do it here

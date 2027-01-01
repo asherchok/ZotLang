@@ -266,6 +266,9 @@ struct CallExpr : Expr {
     llvm::Value* codegen(CodeGen& gen) const override {
         auto* variable = dynamic_cast<VariableExpr*>(callee.get());
         llvm::Function* function = gen.module.getFunction(variable->name.lexeme);
-        return gen.builder.CreateCall(function);
+
+        std::vector<llvm::Value*> values;
+        for (auto& arg: args) values.push_back(arg->codegen(gen));
+        return gen.builder.CreateCall(function, values);
     }
 };
