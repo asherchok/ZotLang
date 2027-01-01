@@ -38,6 +38,13 @@ struct CodeGen {
         builder.CreateCall(printf, args);
     }
 
+    // Write a call to C's exit(1), which ends the program
+    void exit() {
+        auto* type = llvm::FunctionType::get(builder.getVoidTy(), {builder.getInt32Ty()}, false);
+        auto function = module.getOrInsertFunction("exit", type);
+        builder.CreateCall(function, {builder.getInt32(1)});
+    }
+
     // Write the IR to a file
     void save(const std::string& path) {
         std::error_code error;

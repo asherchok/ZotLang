@@ -193,7 +193,27 @@ struct BinaryExpr : Expr {
         gen.builder.SetInsertPoint(end);
         return gen.builder.CreateLoad(gen.builder.getInt1Ty(), result);
     }
+    
+    // a / b, but stop the program if b is 0
+    llvm::Value* divide(CodeGen& gen, llvm::Value* a, llvm::Value* b) const {
+        llvm::Function* function = gen.builder.GetInsertBlock()->getParent();
+        llvm::BasicBlock* crash = llvm::BasicBlock::Create(gen.context, "crash", function);
+        llvm::BasicBlock* ok = llvm::BasicBlock::Create(gen.context, "ok", function);
 
+        // cmp b, 0  /  je crash
+        llvm::Value* isZero = gen.builder.CreateICmpEQ(b, gen.builder.getInt32(0));
+        gen.builder.CreateCondBr(isZero, crash, ok);
+
+        // crash:
+        gen.builder.SetInsertPoint(crash);
+        gen.print("Fatal error: Division by zero\n");
+        gen.exit();
+        gen.builder.CreateUnreachable();
+
+        // ok: divide, and carry on from here
+        gen.builder.SetInsertPoint(ok);
+        return gen.builder.CreateSDiv(a, b);
+    }
 
     llvm::Value* codegen(CodeGen& gen) const override {
         if (op.type == TokenType::AND_AND || op.type == TokenType::OR_OR) return shortCircuit(gen);
@@ -206,7 +226,7 @@ struct BinaryExpr : Expr {
             case TokenType::PLUS:           val = gen.builder.CreateAdd(l, r);              break;
             case TokenType::MINUS:          val = gen.builder.CreateSub(l, r);              break;
             case TokenType::STAR:           val = gen.builder.CreateMul(l, r);              break;
-            case TokenType::SLASH:          val = gen.builder.CreateSDiv(l, r);             break;
+            case TokenType::SLASH:          val = divide(gen, l, r);                        break;
             case TokenType::LESS:           val = gen.builder.CreateICmpSLT(l, r);          break;
             case TokenType::LESS_EQUAL:     val = gen.builder.CreateICmpSLE(l, r);          break;
             case TokenType::GREATER:        val = gen.builder.CreateICmpSGT(l, r);          break;

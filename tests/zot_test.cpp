@@ -383,6 +383,12 @@ public:
 
     void testPrograms() {
         std::vector<std::pair<std::string, std::vector<std::string>>> tests = {
+            // Division by zero stops the program, so 9 is never printed
+            {"var x = 0\nprint(10 / x)\nprint(9)", {"Fatal error: Division by zero\n"}},
+            {"var x = 2\nprint(10 / x)\nprint(9)", {"5\n9\n"}},
+            // The left side protects the right side
+            {"var x = 0\nprint(x != 0 && 10 / x > 1)", {"false\n"}},
+
             // Printer
             {"print(true)", {"true\n"}},
             {"var x = 5\nprint(x < 3, x > 3)", {"false true\n"}},
