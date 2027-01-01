@@ -363,6 +363,24 @@ struct ReturnStmt: Stmt {
     void codegen(CodeGen& gen) const override {
         if (value) gen.builder.CreateRet(value->codegen(gen));
         else gen.builder.CreateRetVoid();
+
+        // Anything after a return goes in its own block, which never runs
+        /* e.g. if 1 > 2 { return 1 }, LLVM doesnt like this:
+        then:                                               |
+            mov eax, 1                                      |
+            ret                                             |
+            jmp end      ; <---- from IfStmt ----------------
+        
+        so try shove a block here:
+        then:                           |
+            mov eax, 1                  |
+            ret                         |
+        after:           <---------------
+            jmp end      ; still never runs
+
+        */
+        llvm::Function* function = gen.builder.GetInsertBlock()->getParent();
+        gen.builder.SetInsertPoint(llvm::BasicBlock::Create(gen.context, "after", function));
     }
 };
 
@@ -447,8 +465,10 @@ struct FuncStmt : Stmt {
         llvm::BasicBlock* entry = llvm::BasicBlock::Create(gen.context, "entry", function);
         gen.builder.SetInsertPoint(entry);
         body->codegen(gen);
+        // Every path already returned, so we can never get here
+        if (body->alwaysReturns()) gen.builder.CreateUnreachable();
         // The body didn't return, so do it here
-        if (!body->alwaysReturns()) gen.builder.CreateRetVoid();
+        else gen.builder.CreateRetVoid();
         gen.builder.SetInsertPoint(old);
     }
 };

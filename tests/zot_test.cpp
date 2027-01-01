@@ -426,6 +426,12 @@ public:
             {"func hi() {\nprint(1)\n}\nprint(9)", {"9\n"}},
             {"func hi() {\nprint(1)\n}\nhi()\nhi()\nprint(9)", {"1\n1\n9\n"}},
 
+            // Return inside an if
+            {"func a() -> Int {\nif 1 < 2 {\nreturn 1\n}\nreturn 2\n}\nprint(a())", {"1\n"}},
+            {"func a() -> Int {\nif 1 > 2 {\nreturn 1\n} else {\nreturn 2\n}\n}\nprint(a())", {"2\n"}},
+            // Leaving early skips the rest
+            {"func h() {\nif 1 < 2 {\nreturn\n}\nprint(5)\n}\nh()\nprint(9)", {"9\n"}},
+
             // A function calling another function
             {"func hi() {\nprint(1)\n}\nfunc yo() {\nhi()\nprint(2)\n}\nyo()", {"1\n2\n"}},
             // A call inside an if
