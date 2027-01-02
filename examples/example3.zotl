@@ -1,0 +1,4 @@
+// This one is supposed to fail: you can't add an Int and a String
+let age = 20
+let name = "Zot"
+print(age + name)

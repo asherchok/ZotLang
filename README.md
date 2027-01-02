@@ -66,13 +66,18 @@ brew install llvm
 clang++ @compile_flags.txt src/main.cpp -L/opt/homebrew/opt/llvm/lib -lLLVM -o zotlang
 ```
 
-Compile and run a program:
+Then try an example:
 
 ```bash
-./zotlang examples/fib.zotl
-clang -Wno-override-module out.ll -o out
-./out
+./zotlang examples/example1.zotl && clang -Wno-override-module out.ll -o out && ./out
 ```
+
+- `example1.zotl`: the basics
+- `example2.zotl`: Fibonacci, called before it's declared
+- `example3.zotl`: a mistake, caught before the program runs
+- `demo.zotl`: yours to edit
+
+To play along, change `demo.zotl` and run it the same way. Stick to what's listed under "What it supports", and call functions without labels: `fib(10)`, not `fib(n: 10)`.
 
 Run the tests:
 
@@ -85,6 +90,7 @@ Run the tests:
 - Variables without a starting value: `var x: Int`
 - String operators: `"a" + "b"`, `"a" == "b"`
 - `nil`
+- Argument labels: `fib(n: 10)`
 - Functions named `main` or `printf`
 
 ## How it came together

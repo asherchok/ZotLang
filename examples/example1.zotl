@@ -1,0 +1,13 @@
+// The basics: variables, a loop, if/else and strings
+let name = "Zot"
+var count = 1
+
+print(name)
+while count <= 5 {
+    if count == 3 {
+        print("three!")
+    } else {
+        print(count)
+    }
+    count = count + 1
+}

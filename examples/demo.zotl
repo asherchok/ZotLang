@@ -1,14 +1,19 @@
-// clang++ @compile_flags.txt -Wall src/main.cpp -o zotlang && ./zotlang examples/demo.zotl
-func add(a: Int, b: Int) -> Int {
-    return a + b
+// Your turn: change anything here, then run it again
+func isPrime(n: Int) -> Bool {
+    var i = 2
+    while i * i <= n {
+        if n / i * i == n {
+            return false
+        }
+        i = i + 1
+    }
+    return n > 1
 }
 
-var x = 0
-while x < 5 {
-    x = add(x, 1)
-    if x == 3 {
-        print("three!")
-    } else {
-        print(x)
+var n = 1
+while n <= 30 {
+    if isPrime(n) {
+        print(n)
     }
+    n = n + 1
 }

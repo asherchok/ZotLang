@@ -1,0 +1,14 @@
+// fib is called before it's declared. This works because ZotLang
+// goes through the functions once before it checks the code.
+var i = 0
+while i < 10 {
+    print(fib(i))
+    i = i + 1
+}
+
+func fib(n: Int) -> Int {
+    if n < 2 {
+        return n
+    }
+    return fib(n - 1) + fib(n - 2)
+}
